@@ -28,186 +28,183 @@ def index() -> str:
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/css/styles.css?v=4.2" />
+    <link rel="stylesheet" href="/static/css/styles.css?v=5.1" />
   </head>
   <body>
     <div class="app-viewport">
       
-      <!-- Fondos de Aurora Ambiental Cósmica -->
+      <!-- Fondos de Aurora Ambiental Sutil -->
       <div class="aurora-ambient aurora-top-left" aria-hidden="true"></div>
       <div class="aurora-ambient aurora-bottom-right" aria-hidden="true"></div>
       
-      <!-- ================= PASO 1: LANDING CON ESFERA ================= -->
+      <!-- ================= PASO 1: LANDING SOBRIA CON ESFERA MORPHING ================= -->
       <section class="step-container step-landing active" id="step1Landing">
         <div class="landing-card">
           
-          <!-- Badge Icon Superior: Cámara / Dermatoscopio -->
-          <div class="brand-badge-icon" aria-hidden="true">
-            <svg class="bracket-camera-svg" viewBox="0 0 64 64" fill="none">
-              <!-- Cuatro esquinas de encuadre -->
-              <path d="M16 26V18C16 16.8954 16.8954 16 18 16H26" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round"/>
-              <path d="M48 26V18C48 16.8954 47.1046 16 46 16H38" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round"/>
-              <path d="M16 38V46C16 47.1046 16.8954 48 18 48H26" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round"/>
-              <path d="M48 38V46C48 47.1046 47.1046 48 46 48H38" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round"/>
-              <!-- Curva orgánica dermatológica con núcleo -->
-              <path d="M22 34C24 28 28 27 32 31C36 35 40 33 42 29" stroke="#e0e7ff" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="34" cy="38" r="3.5" fill="#c084fc" />
-            </svg>
+          <div class="landing-header-minimal">
+            <span class="clinical-kicker">SISTEMA DE APOYO CLÍNICO · UMA</span>
+            <h1 class="brand-title">OLIVIA</h1>
+            <p class="brand-tagline">Orientación dermatológica asistida por inteligencia artificial</p>
           </div>
 
-          <h1 class="brand-title">OLIVIA</h1>
-          <p class="brand-tagline">Si cuidas tu <span class="highlight-purple">piel</span>, iluminará tu futuro.</p>
-
-          <!-- Esfera Celestial 3D Flotante con Anillos e Iluminación de Suelo -->
-          <div class="celestial-system-container" id="sphereTrigger" title="Pulsa para comenzar la conversación">
-            <!-- Partículas / Estrellas brillantes flotantes -->
-            <div class="sparkle-particle sparkle-1">✦</div>
-            <div class="sparkle-particle sparkle-2">✦</div>
-            <div class="sparkle-particle sparkle-3">•</div>
-            <div class="sparkle-particle sparkle-4">✦</div>
-            <div class="sparkle-particle sparkle-5">•</div>
-
-            <!-- Sistema de Esfera + Anillos 3D -->
-            <div class="celestial-orb-3d-wrap">
-              <!-- Anillo trasero / secundario -->
-              <div class="celestial-ring ring-secondary"></div>
-              
-              <!-- Esfera cristalina iridiscente -->
+          <!-- Esfera Luminosa Minimalista (se transforma en la barra de chat al pulsar) -->
+          <div class="celestial-system-container" id="sphereTrigger" role="button" tabindex="0" title="Pulsa para iniciar la consulta">
+            <div class="celestial-orb-3d-wrap" id="morphOrbWrap">
+              <div class="orb-halo-ambient"></div>
               <div class="celestial-sphere-body">
                 <div class="sphere-glow-inner"></div>
                 <div class="sphere-specular-highlight"></div>
                 <div class="sphere-ambient-shimmer"></div>
               </div>
-
-              <!-- Anillo frontal / primario -->
-              <div class="celestial-ring ring-primary"></div>
-            </div>
-
-            <!-- Plataforma de Luz Elíptica en el Suelo -->
-            <div class="ground-light-platform">
-              <div class="ground-ring ground-ring-outer"></div>
-              <div class="ground-ring ground-ring-inner"></div>
-              <div class="ground-beam-glow"></div>
             </div>
           </div>
 
-          <!-- Botón Píldora Inicio -->
-          <button class="start-pill-btn" id="startConversationBtn" type="button">
-            <span class="pill-text">Presiona la esfera para comenzar tu conversación con Olivia</span>
-            <span class="pill-chevron" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </span>
-          </button>
-
-          <!-- Footer con corazón y aviso legal -->
-          <div class="landing-footer-container">
-            <div class="footer-divider-heart">
-              <span class="divider-line"></span>
-              <span class="heart-symbol">♡</span>
-              <span class="divider-line"></span>
-            </div>
+          <div class="landing-actions-minimal">
+            <button class="start-pill-btn" id="startConversationBtn" type="button">
+              <span class="pill-text">Pulsa la esfera para iniciar la consulta</span>
+              <span class="pill-chevron" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </span>
+            </button>
             <div class="legal-footnote">
-              Herramienta de cribado asistida por IA · No sustituye la valoración médica
+              Herramienta académica de cribado asistido por IA · No sustituye la valoración médica presencial
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ================= PASO 2: CONVERSACIÓN, ANÁLISIS Y PDF ================= -->
+      <!-- ================= PASO 2: CONVERSACIÓN FULLSCREEN, ANÁLISIS Y PDF ================= -->
       <section class="step-container step-chat" id="step2Chat">
         <div class="chat-window">
           
           <!-- Chat Header -->
           <header class="chat-header">
-            <div class="chat-header-left" id="openHistoryDrawerBtn" title="Ver historial de conversaciones">
-              <div class="header-avatar">
-                <div class="mini-celestial-orb"></div>
+            <div class="chat-header-inner">
+              <div class="chat-header-left" id="openHistoryDrawerBtn" title="Ver historial de conversaciones">
+                <div class="header-avatar">
+                  <svg class="olivia-avatar-svg" viewBox="0 0 64 64" fill="none" aria-label="Dra. Olivia">
+                    <circle cx="32" cy="32" r="30" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="2.2"/>
+                    <circle cx="13" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
+                    <circle cx="51" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
+                    <path d="M16 28C16 17 23 11 32 11C41 11 48 17 48 28" fill="#312e81"/>
+                    <circle cx="32" cy="33" r="14" fill="#fde6d8"/>
+                    <path d="M18 28C21 21 27 18 32 18C37 18 43 21 46 28C41 24 36 22 32 22C28 22 23 24 18 28Z" fill="#312e81"/>
+                    <circle cx="26.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
+                    <circle cx="37.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
+                    <line x1="31" y1="33" x2="33" y2="33" stroke="#4f46e5" stroke-width="1.8"/>
+                    <circle cx="26.5" cy="33" r="1.4" fill="#1e1b4b"/>
+                    <circle cx="37.5" cy="33" r="1.4" fill="#1e1b4b"/>
+                    <path d="M27 40.5C29 43 35 43 37 40.5" stroke="#be185d" stroke-width="1.9" stroke-linecap="round"/>
+                    <path d="M20 53C22 47 26 45 32 45C38 45 42 47 44 53" fill="#e2e8f0"/>
+                  </svg>
+                </div>
+                <div class="header-meta">
+                  <span class="bot-name-main">OLIVIA AI</span>
+                  <span class="bot-name-sub">ORIENTACIÓN DERMATOLÓGICA</span>
+                </div>
+                <span class="history-hint-badge">Historial</span>
               </div>
-              <div class="header-meta">
-                <span class="bot-name-main">OLIVIA AI</span>
-                <span class="bot-name-sub">TU ASISTENTE DERMATOLÓGICA</span>
+              <div class="chat-header-right">
+                <span class="status-pill"><span class="online-dot"></span> En línea</span>
+                <button class="back-home-btn" id="backToLandingBtn" title="Volver al inicio">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                  Inicio
+                </button>
               </div>
-            </div>
-            <div class="chat-header-right">
-              <span class="status-pill"><span class="online-dot"></span> En línea</span>
-              <button class="back-home-btn" id="backToLandingBtn" title="Volver al inicio">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-                Inicio
-              </button>
             </div>
           </header>
 
           <!-- Chat Messages Scroll Area -->
           <div class="chat-messages-area" id="chatMessagesArea">
-            
-            <!-- Contenedor dinámico para respuestas y resultados -->
-            <div id="dynamicChatEntries"></div>
+            <div class="chat-messages-column">
+              <!-- Contenedor dinámico para respuestas y resultados -->
+              <div id="dynamicChatEntries"></div>
 
-            <!-- Loader animado mientras analiza -->
-            <div class="chat-msg-row bot-row" id="typingLoader" style="display: none;">
-              <div class="msg-avatar"><div class="mini-celestial-orb"></div></div>
-              <div class="msg-bubble loading-bubble">
-                <div class="typing-dots">
-                  <span></span>
-                  <span></span>
-                  <span></span>
+              <!-- Loader animado mientras analiza -->
+              <div class="chat-msg-row bot-row" id="typingLoader" style="display: none;">
+                <div class="msg-avatar">
+                  <svg class="olivia-avatar-svg" viewBox="0 0 64 64" fill="none" aria-label="Dra. Olivia">
+                    <circle cx="32" cy="32" r="30" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="2.2"/>
+                    <circle cx="13" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
+                    <circle cx="51" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
+                    <path d="M16 28C16 17 23 11 32 11C41 11 48 17 48 28" fill="#312e81"/>
+                    <circle cx="32" cy="33" r="14" fill="#fde6d8"/>
+                    <path d="M18 28C21 21 27 18 32 18C37 18 43 21 46 28C41 24 36 22 32 22C28 22 23 24 18 28Z" fill="#312e81"/>
+                    <circle cx="26.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
+                    <circle cx="37.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
+                    <line x1="31" y1="33" x2="33" y2="33" stroke="#4f46e5" stroke-width="1.8"/>
+                    <circle cx="26.5" cy="33" r="1.4" fill="#1e1b4b"/>
+                    <circle cx="37.5" cy="33" r="1.4" fill="#1e1b4b"/>
+                    <path d="M27 40.5C29 43 35 43 37 40.5" stroke="#be185d" stroke-width="1.9" stroke-linecap="round"/>
+                    <path d="M20 53C22 47 26 45 32 45C38 45 42 47 44 53" fill="#e2e8f0"/>
+                  </svg>
                 </div>
-                <span style="font-size: 0.85rem; color: #94a3b8;">La Dra. Olivia está escribiendo...</span>
+                <div class="msg-bubble loading-bubble">
+                  <div class="typing-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                  <span style="font-size: 0.85rem; color: #94a3b8;">La Dra. Olivia está escribiendo...</span>
+                </div>
               </div>
             </div>
-
           </div>
 
-          <!-- Chat Floating Input Bar (Estilo Imagen 3 con botón +) -->
+          <!-- Chat Composer Multi-línea Profesional (estilo Gemini / ChatGPT) -->
           <footer class="chat-floating-bar-wrapper">
-            <!-- Menú desplegable flotante de acciones (+: Cámara y Subir) -->
-            <div class="attach-popover-menu" id="attachPopoverMenu" style="display: none;">
-              <button class="popover-action-item" id="cameraActionBtn" type="button">
-                <div class="popover-icon-wrap icon-camera">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <div class="chat-composer-container">
+              <form class="chat-composer-box" id="chatForm">
+                <!-- Previsualización de imagen pegada o arrastrada -->
+                <div class="pending-attachment-bar" id="pendingAttachmentBar" style="display: none;">
+                  <div class="pending-thumb-wrap">
+                    <img id="pendingAttachmentThumb" src="" alt="Vista previa adjunta" />
+                  </div>
+                  <div class="pending-attachment-meta">
+                    <span class="pending-attachment-name" id="pendingAttachmentName">imagen.png</span>
+                    <span class="pending-attachment-hint">Lista para analizar · Puedes añadir texto abajo antes de enviar</span>
+                  </div>
+                  <div class="pending-attachment-actions">
+                    <button type="button" class="btn-edit-pending" id="editPendingAttachmentBtn" title="Recortar y ajustar brillo">
+                      ✂️ Recortar / Brillo
+                    </button>
+                    <button type="button" class="btn-remove-pending" id="removePendingAttachmentBtn" title="Quitar imagen">&times;</button>
+                  </div>
                 </div>
-                <div class="popover-text-meta">
-                  <span class="popover-title">Cámara en vivo</span>
-                  <span class="popover-subtitle">Tomar fotografía médica</span>
-                </div>
-              </button>
-              <button class="popover-action-item" id="uploadActionBtn" type="button">
-                <div class="popover-icon-wrap icon-upload">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                </div>
-                <div class="popover-text-meta">
-                  <span class="popover-title">Subir imagen</span>
-                  <span class="popover-subtitle">Seleccionar de tu dispositivo</span>
-                </div>
-              </button>
-            </div>
 
-            <div class="chat-input-floating-bar">
-              <!-- Botón circular '+' -->
-              <button class="attach-plus-btn" id="attachPlusBtn" type="button" title="Adjuntar foto o usar cámara" aria-label="Abrir opciones de imagen">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="12" y1="5" x2="12" y2="19"></line>
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>
-              </button>
-              <input type="file" id="fileInputHidden" accept="image/*" style="display: none;" />
+                <!-- Textarea auto-expansible multi-línea -->
+                <textarea
+                  id="chatTextInput"
+                  class="chat-textarea-field"
+                  rows="1"
+                  placeholder="Escribe tu consulta médica o pega una imagen (⌘V / Ctrl+V)..."
+                  autocomplete="off"
+                ></textarea>
 
-              <form class="chat-input-form-inner" id="chatForm">
-                <div class="chat-input-pill-inner">
-                  <input 
-                    type="text" 
-                    id="chatTextInput" 
-                    class="chat-text-input-field" 
-                    placeholder="Escribe tu consulta médica..." 
-                    autocomplete="off" 
-                  />
+                <!-- Barra inferior de herramientas del composer -->
+                <div class="composer-toolbar">
+                  <div class="composer-tools-left">
+                    <button class="input-action-btn btn-upload-inline" id="uploadActionBtn" type="button" title="Subir imagen desde dispositivo">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                      <span>Subir imagen</span>
+                    </button>
+                    <button class="input-action-btn btn-camera-inline" id="cameraActionBtn" type="button" title="Capturar foto con cámara">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                      <span>Cámara</span>
+                    </button>
+                    <input type="file" id="fileInputHidden" accept="image/*" style="display: none;" />
+                  </div>
+
+                  <div class="composer-tools-right">
+                    <span class="composer-shortcut-hint">Shift+Enter salto · Enter enviar</span>
+                    <button class="send-round-btn" id="sendTextMsgBtn" type="submit" title="Enviar mensaje">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                      </svg>
+                    </button>
+                  </div>
                 </div>
-                <button class="send-round-btn" id="sendTextMsgBtn" type="submit" title="Enviar mensaje">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="22" y1="2" x2="11" y2="13"></line>
-                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                  </svg>
-                </button>
               </form>
             </div>
           </footer>
@@ -361,7 +358,7 @@ def index() -> str:
       </div>
     </div>
 
-    <script src="/static/js/app.js?v=4.2"></script>
+    <script src="/static/js/app.js?v=5.1"></script>
   </body>
 </html>
 """

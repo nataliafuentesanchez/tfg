@@ -5,7 +5,31 @@ This format follows Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+- **Rediseño Profesional Fullscreen, Morphing (Opción A) y Composer Multi-línea (`v0.5.0`)**:
+  - **Portada sobria y transición Morphing (`routes.py`, `styles.css`, `app.js`)**: Eliminados los adornos decorativos infantiles (estrellas, corazones y anillos). Al pulsar la esfera minimalista, esta desciende y se transforma suavemente en el cuadro de consulta del chat.
+  - **Chat Fullscreen estilo Gemini/ChatGPT**: Área de conversación a pantalla completa con columna centrada (`820 px`) y tarjeta de bienvenida clínica sobria.
+  - **Escritura multi-línea real**: Sustituido el `<input>` de una línea por un `<textarea>` auto-expansible (`Enter` envía, `Shift+Enter` añade salto de línea).
+  - **Cortar/Pegar (`Cmd+V` / `Ctrl+V`) y Drag & Drop de imágenes**: Permite pegar o arrastrar imágenes directamente al cuadro de escritura con miniatura previa, botón rápido de recorte/brillo y envío conjunto con texto explicativo.
+
 ### Added
+- **Experimento de Generalización Clínica con PAD-UFES-20 (Fase 21 — Decisión No-Go)**:
+  - Copia de seguridad completa del modelo afianzado en `models/backup_v043/`.
+  - Soporte opcional en `scripts/train_cnn.py` (`--pad_dir`, `--clinical_aug`, `--output_model`, `--output_classes`, `--output_suffix`) con mapeo de las 6 clases clínicas de PAD-UFES-20 a HAM10000 y división estricta por `patient_id` (80/20).
+  - Entrenamiento experimental (`models/best_skin_cnn_pad.pth`, 12 épocas) evaluado en ambos test sets: **72.22%** en HAM10000 y **68.76%** en PAD-UFES-20 (14.29% recall melanoma).
+  - Decisión **No-Go** documentada en `memory.md` (ADR-006): se conserva íntegro en producción el modelo afianzado `v0.4.3` (**83.33%** en HAM10000 y **27/27 tests pasando**).
+
+- **Gestión Avanzada del Historial y Documento de Estudio (v0.4.3)**:
+  - **Papelera en el Drawer de Historial**: Botón de papelera individual por sesión (`deleteSessionFromBrain()`) y botón superior "Vaciar" (`clearAllDrawerBtn`) para limpiar conversaciones desde el panel lateral, con estilos integrados en `styles.css`.
+  - **Botones Directos en Barra Flotante**: Restaurados los botones visibles `Subir` y `Cámara` junto al campo de texto en la barra inferior flotante (`routes.py`, `styles.css`, `app.js`) y actualizado el mensaje de bienvenida en la portada.
+  - **Guía Completa de Código para el TFG (`docs/codigo_olivia.md`)**: Nuevo documento didáctico con la explicación paso a paso de la arquitectura, backend FastAPI, ResNet-18, Grad-CAM, fototipo ITA, Gemini API, PDF, frontend Vanilla JS/CSS y suite de tests.
+
+### Fixed
+- **Persistencia Resiliente del Cerebro de Olivia**:
+  - Solucionado el fallo silencioso de cuota de `localStorage` (~5 MB) provocado por imágenes Base64 en el HTML guardado (que dejaba congelado el historial con las sesiones antiguas de septiembre). Implementadas `cleanHtmlForStorage()`, `safeSaveSessions()` con podado progresivo en cascada y reconstrucción visual desde `chatHistory`.
+  - Corregida la vía rápida de saludos en `app/services/gemini_service.py` (`if is_greeting and not analysis_context and not brain_memory:`) para que Olivia consulte la memoria de sesiones previas aunque la conversación empiece con un saludo simple.
+
+### Added (previo)
 - **Rediseño Visual Sci-Fi Deep Space Glassmorphism (v0.4.0)**:
   - **Portada / Landing Cósmica**:
     - Insignia de visor dermatológico `[ . o . ]` con esquinas de cámara e icono orgánico.

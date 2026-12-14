@@ -1,6 +1,6 @@
 # OLIVIA AI — Orientación Dermatológica Asistida por Inteligencia Artificial
 
-> **Versión:** v0.3.3 · **TFG Ingeniería de la Salud** · Universidad de Málaga (UMA)  
+> **Versión:** v0.5.0 · **TFG Ingeniería de la Salud** · Universidad de Málaga (UMA)  
 > **Autora:** Natalia Fuentes Sánchez · **Metodología:** Spec-Driven Development (SDD)
 
 ---
@@ -15,7 +15,7 @@ La Dra. Olivia actúa como una médica dermatóloga joven de ~30 años: empátic
 
 ---
 
-## Capacidades principales (v0.3.3)
+## Capacidades principales (v0.5.0)
 
 | Capacidad | Descripción |
 |---|---|
@@ -27,7 +27,8 @@ La Dra. Olivia actúa como una médica dermatóloga joven de ~30 años: empátic
 | 🔬 **Análisis Visual CNN Adaptativa** | Clasificación de 7 patologías dermatológicas (Melanoma, BCC, AKIEC, BKL, NV, VASC, DF) con arquitectura convolucional profunda (ResNet-50 / ResNet-18) entrenada sobre dataset híbrido balanceado (HAM10000 + Melanoma Cancer Dataset) y criterios morfológicos explicables ABCDE |
 | 📋 **Informe PDF Clínico** | Generación y descarga de informe clínico completo con fotografía original, mapa de calor Grad-CAM, desglose ABCDE, fototipo Fitzpatrick con ITA y recomendación de derivación |
 | 🧠 **Cerebro de Olivia** | Memoria persistente cross-session: Olivia recuerda conversaciones anteriores y las usa para personalizar la interacción |
-| 📁 **Panel de Historial** | Drawer lateral (estilo ChatGPT/Gemini) para explorar, seleccionar y restaurar sesiones de conversación previas con botón `+ Nuevo Chat` integrado |
+| 📁 **Panel de Historial** | Drawer lateral (estilo ChatGPT/Gemini) para explorar, restaurar o eliminar sesiones individuales/completas con botón `+ Nuevo Chat` integrado |
+| 💬 **Interfaz Fullscreen + Pegar/Soltar** | Portada sobria con transición *morphing* de esfera a barra de chat, cuadro de texto multi-línea (`Shift+Enter`), pegado de imágenes (`Cmd+V` / `Ctrl+V`) y *Drag & Drop* |
 | 📷 **Cámara / Subida de imagen** | Modal de cámara web asistida con mira de encuadre y 4 consejos clínicos de teledermatología, compatible con cámara nativa iOS/Android y subida de archivos |
 | 🔒 **Aviso ético integrado** | Recordatorio permanente de que Olivia es una IA de apoyo, no un diagnóstico definitivo |
 
@@ -57,7 +58,7 @@ Evaluación sobre un conjunto de prueba independiente de **1.494 imágenes derma
 | **Visión por Computador** | PyTorch · ResNet-50 / ResNet-18 · OpenCV · NumPy · Grad-CAM (XAI) |
 | **LLM / Chatbot** | Google Gemini API (`google-genai`) · `gemini-flash-lite-latest` |
 | **Informe PDF** | ReportLab |
-| **Frontend** | HTML5 · Vanilla CSS · JavaScript (ESM) · Canvas API |
+| **Frontend** | HTML5 · Vanilla CSS · JavaScript (Vanilla) · Canvas API |
 | **Tests** | Pytest · 27 tests (unit + integration + Grad-CAM, 100% pass) |
 | **Variables de entorno** | `python-dotenv` |
 

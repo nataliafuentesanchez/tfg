@@ -5299,6 +5299,90 @@ Para maximizar la detección de melanoma sin disparar falsos positivos, se plani
 - **Resultado:** 27/27 tests pasando en verde (100% de fiabilidad).
 - **Servidor:** Uvicorn recargado y verificado en `http://127.0.0.1:8000/`.
 
+### 17.4 Persistencia Resiliente del Cerebro de Olivia y Papelera en el Historial (v0.4.2 - v0.4.3)
+- **Diagnóstico del fallo de historial (solo sesiones de septiembre):** `localStorage` tiene un límite aproximado de 5 MB por origen. Al guardar `entriesHtml` con las imágenes de lesiones y mapas Grad-CAM codificados en Base64 completo, el almacenamiento se saturaba tras unas pocas consultas y `localStorage.setItem` fallaba silenciosamente, conservando únicamente las primeras sesiones guardadas.
+- **Solución implementada en `app/static/js/app.js`:**
+  - `cleanHtmlForStorage()`: elimina las cadenas Base64 pesadas del HTML guardado sustituyéndolas por marcadores ligeros.
+  - `safeSaveSessions()`: estrategia de recuperación automática ante límite de cuota con podado en cascada (25 → 15 → 6 → 3 sesiones, eliminando el HTML renderizado de sesiones antiguas y conservando el texto de `chatHistory`).
+  - `lastAnalysisResult` se almacena de forma ligera (sin el Base64 de Grad-CAM) y `buildBrainMemorySummary()` amplía el contexto a las 5 sesiones anteriores más recientes.
+  - `restoreSessionFromBrain()` reconstruye el chat a partir de `chatHistory` si el HTML fue podado.
+- **Corrección de memoria ante saludos en `app/services/gemini_service.py`:** Añadida la condición `and not brain_memory` a la vía rápida de saludo para que, si existen sesiones previas guardadas, Olivia utilice Gemini con esa memoria en lugar de devolver el saludo genérico estático.
+- **Papelera individual y vaciado en el drawer (`app/api/routes.py`, `app/static/js/app.js`, `app/static/css/styles.css`):**
+  - Añadido botón de papelera individual en cada tarjeta de sesión (`deleteSessionFromBrain(sessionId)`) y botón superior "Vaciar" (`clearAllDrawerBtn`), junto con sus estilos `.drawer-section-header-row`, `.btn-clear-all-drawer`, `.session-card-info` y `.delete-session-btn`.
+- **Ajustes de UI en portada y barra de entrada (`v4.3`):** Texto de bienvenida a la cita en el botón de portada y barra inferior flotante con acceso directo mediante botones `Subir` y `Cámara`.
+
+### 17.5 Documento de Estudio del Código (`docs/codigo_olivia.md`)
+- Creado `docs/codigo_olivia.md` en la carpeta `docs/` explicando de forma estructurada y didáctica todo el código de OLIVIA (arquitectura general, FastAPI, esquemas Pydantic, ResNet-18 y triage ABCDE, Grad-CAM, fototipo Fitzpatrick ITA, servicio Gemini y Cerebro persistente, generación de PDF, frontend JS/CSS y tests automatizados) para facilitar el estudio y la defensa del TFG.
+- **Validación final:** Ejecutada nuevamente la suite completa (`pytest tests/unit/ tests/test_gradcam.py`) con **27/27 tests pasando en verde**.
+
+---
+
+## Dia 18 - Fase 21: Experimento Controlado de Generalización Clínica con PAD-UFES-20 (Decisión No-Go)
+
+**Fecha:** 7 de diciembre de 2026  
+**Objetivo:** Evaluar de forma segura si incorporar fotografías clínicas reales de smartphone (**PAD-UFES-20**, 2.298 imágenes en 6 clases) en `scripts/train_cnn.py` reducía el *domain shift* sin degradar el rendimiento dermatoscópico ni los casos clínicos calibrados.
+
+### 18.1 Protocolo SDD y Respaldo
+- **Backup de producción:** Guardada copia íntegra de `models/best_skin_cnn.pth` y `models/cnn_classes.json` en `models/backup_v043/`.
+- **Adaptación de `scripts/train_cnn.py`:** Añadidos `--pad_dir`, `--clinical_aug` (`RandomResizedCrop`, `ColorJitter` ampliado, `GaussianBlur`), `--output_model`, `--output_classes` y `--output_suffix`. Partición de PAD-UFES-20 estricta por `patient_id` (1.837 train / 461 test clínico).
+
+### 18.2 Resultados Comparativos con PAD-UFES-20 y Decisión (No-Go)
+Con el objetivo de evaluar si el reentrenamiento conjunto con fotografía clínica convencional reducía el desplazamiento de dominio (*domain shift*) frente a imágenes capturadas con teléfonos móviles, se integró de forma experimental **PAD-UFES-20** (2.298 fotografías clínicas tomadas con smartphone en 6 categorías diagnósticas), mapeando sus clases a la taxonomía de HAM10000 (`BCC→bcc`, `MEL→mel`, `NEV→nv`, `SEK→bkl`, `ACK→akiec`, `SCC→akiec`) y dividiendo estrictamente por `patient_id` (80% entrenamiento: 1.837 imágenes; 20% prueba clínica: 461 imágenes).
+
+| Modelo | Test Set | Accuracy Multiclase | Macro F1 | Recall Melanoma |
+|---|---|---:|---:|---:|
+| **ResNet-18 Afianzado (`v0.4.3`)** | HAM10000 (1.494 imgs) | **83,33%** | **0,6994** | **44,39%** |
+| **Experimental con PAD-UFES-20** | HAM10000 (1.494 imgs) | 72,22% | 0,5621 | 34,76% |
+| **ResNet-18 Afianzado (`v0.4.3`)** | PAD-UFES-20 (461 imgs móvil) | 13,23% | 0,0893 | **71,43%** *(triage bin. 72,89%)* |
+| **Experimental con PAD-UFES-20** | PAD-UFES-20 (461 imgs móvil) | **68,76%** | **0,4048** | 14,29% *(1 de 7)* |
+
+- **Interpretación y Decisión No-Go (ADR-006):** Aunque la incorporación de PAD-UFES-20 elevó la exactitud multiclase sobre fotografías de smartphone del **13,23% al 68,76%** (destacando en `bcc` con un 78,74% de *recall* y `akiec` con un 70,45%), provocó dos efectos críticos no deseables:
+  1. **Degradación en dermatoscopia (HAM10000):** la exactitud global cayó **11,11 puntos porcentuales** (83,33% → 72,22%), el *recall* de melanoma bajó casi 10 puntos (44,39% → 34,76%) y la precisión en `df` cayó al 3,00%.
+  2. **Baja sensibilidad de melanoma en fotografía móvil:** al contar PAD-UFES-20 con solo 52 melanomas (~45 en entrenamiento), el modelo experimental únicamente detectó 1 de 7 melanomas (14,29%).
+- Se mantiene íntegro en producción `models/best_skin_cnn.pth` (modelo afianzado `v0.4.3`), verificando **27/27 tests verdes** tras el cierre. Los artefactos `_pad` quedan registrados como evidencia experimental para la memoria del TFG.
+
+### 18.3 Evaluación en Inferencia: *Test-Time Augmentation* (TTA) y Constancia de Color
+**Fecha:** 14 de diciembre de 2026  
+Con el fin de comprobar si era posible aumentar la fiabilidad del modelo afianzado y su estabilidad ante fotografías externas **sin reentrenar sus pesos**, se evaluaron dos estrategias en tiempo de inferencia sobre ambos conjuntos de prueba (HAM10000 y PAD-UFES-20):
+1. **TTA puro (6 vistas):** promediado de probabilidades *softmax* de seis transformaciones geométricas de la misma imagen (original, volteo horizontal, volteo vertical, rotaciones de ±10° y recorte suave del 92%).
+2. **TTA + Constancia de Color (*Shades of Gray*, potencia $p=6$):** normalización previa de la dominante luminosa para compensar posibles tintes de iluminación artificial en capturas domésticas.
+
+| Configuración (sobre ResNet-18 Afianzado) | HAM10000 Multi Acc | HAM10000 Macro F1 | HAM10000 Triage Binario | HAM10000 Mel Recall | PAD-UFES-20 (Móvil) Multi / Triage Bin. / Mel Recall |
+|---|---:|---:|---:|---:|---:|
+| **`baseline` (1 vista, en producción)** | **83,33%** | **0,6994** | 87,88% | 44,39% | 13,23% / **72,89%** / **71,43%** |
+| **`tta` (6 vistas, sin alterar color)** | **83,33%** | 0,6985 | **88,29%** *(+0,41%)* | **45,45%** *(+1,06%)* | 12,15% / 72,23% / **71,43%** |
+| **`tta_color` (TTA + *Shades of Gray*)** | 76,31% | 0,5902 | 84,74% | 24,06% | 26,46% / 67,90% / 0,00% |
+
+- **Análisis del porqué de los resultados:**
+  - **Por qué falla la Constancia de Color (*Shades of Gray*) en inferencia:** En dermatología, la información cromática absoluta (tonalidades marrón oscuro, negro, gris-azulado o eritema rojizo) es un marcador diagnóstico primario (criterio **C** de la regla ABCDE). Al reescalar los canales RGB en inferencia sobre un modelo no entrenado con dicha normalización, las lesiones fuertemente pigmentadas pierden su contraste cromático característico frente a la piel sana, provocando que el *recall* de melanoma caiga drásticamente del **44,39% al 24,06%** en HAM10000 y al **0,00%** (0 de 7) en PAD-UFES-20.
+  - **Efecto del TTA puro:** Mantiene intacta la exactitud multiclase (**83,33%**) y aporta una mejora leve en el triaje binario (**87,88% → 88,29%**) y en la detección de melanoma (**44,39% → 45,45%**), a cambio de multiplicar por seis el coste computacional por imagen.
+  - **Mitigación práctica en OLIVIA para capturas de móvil:** Dado que los ajustes automáticos agresivos de color comprometen la sensibilidad oncológica y que en fotografías convencionales los artefactos de iluminación, sombras o fondo excesivo pueden inducir falsos positivos sobre lunares benignos, el sistema mitiga este problema en origen mediante dos barreras de usabilidad clínica en la interfaz:
+    1. **Guía clínica asistida de captura** previa a tomar la fotografía (luz natural homogénea sin reflejos, distancia focal de 10–15 cm, ángulo perpendicular, mira de encuadre y área despejada).
+    2. **Editor interactivo previo de recorte (ROI) y ajuste de brillo**, que permite aislar la lesión frente al fondo no cutáneo antes de enviarla al motor de inferencia.
+- **Decisión final:** Se conserva el modelo afianzado `v0.4.3` en producción sin alteraciones, dejando estos experimentos documentados como base empírica para el Capítulo 8 y líneas futuras de la memoria del TFG.
+
+---
+
+## Dia 19 - Fase 22: Rediseño Profesional Fullscreen, Morphing (Opción A), Textarea Multi-línea y Pegar/Soltar Imágenes
+
+**Fecha:** 14 de diciembre de 2026  
+**Versión:** `v0.5.0`  
+**Objetivo:** Evolucionar la interfaz de usuario desde un diseño decorativo estrecho hacia una experiencia **profesional, médica-tecnológica y a pantalla completa** (estilo ChatGPT/Gemini manteniendo la paleta oscuro espacial + violeta/índigo), incorporando escritura multi-línea y soporte nativo para pegar/arrastrar imágenes junto con texto.
+
+### 19.1 Portada Sobria y Transición *Morphing* (Opción A)
+- Eliminados elementos decorativos infantiles (estrellas, corazones y anillos de Saturno) en [app/api/routes.py](app/api/routes.py) y [app/static/css/styles.css](app/static/css/styles.css).
+- Implementada una esfera luminosa minimalista con halo ambiental suave. Al pulsarla (`goToChat()`), el contenedor `#step1Landing` activa `.morphing-out` haciendo descender y expandirse suavemente el orbe hacia la parte inferior mientras `#step2Chat.morphing-in` despliega la barra de consulta (`@keyframes composerMorphUp`).
+
+### 19.2 Chat Fullscreen, Textarea Auto-expansible y Pegar/Soltar Imágenes
+- **Layout Fullscreen:** El panel de chat ocupa el 100% del viewport con cabecera limpia y mensajes centrados en una columna legible de hasta `820 px`, acompañado de una tarjeta de bienvenida sobria que desaparece al enviar el primer mensaje.
+- **Escritura multi-línea real:** Sustituido el `<input type="text">` de una línea por un `<textarea>` auto-expansible (`autoResizeTextarea()` en `app/static/js/app.js`), enviando con `Enter` y permitiendo saltos de línea con `Shift+Enter`.
+- **Portapapeles (`Cmd+V` / `Ctrl+V`) y *Drag & Drop*:** Añadidos listeners `paste` y `dragover`/`drop` sobre el cuadro de escritura (`#chatForm`) con barra de previsualización (`#pendingAttachmentBar`), botón rápido **Recortar / Brillo** hacia el editor Canvas y envío combinado de imagen + texto en una misma consulta (`processSelectedImage` + `handleUserTextMessage(note, true)`).
+
+### 19.3 Cierre SDD y Validación
+- **Avatar ilustrado de la Dra. Olivia:** Sustituido el icono circular genérico del chat y cabecera por un avatar SVG propio de la Dra. Olivia (rostro sonriente con gafas y dos coletas, integrado en la paleta violeta/índigo del sistema, versión `v5.1`).
+- Actualizados `implementation_plan.md`, `task.md`, `CHANGELOG.md`, `README.md` y este `diario_codigo.md` (`v0.5.0`).
+- **Tests:** `PYTHONPATH=. ./venv/bin/pytest tests/unit/ tests/test_gradcam.py` → **27/27 tests pasando** sin regresiones.
+
 
 
 

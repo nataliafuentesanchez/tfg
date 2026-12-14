@@ -1,0 +1,27 @@
+{
+  "dx_map": {
+    "nv": 0,
+    "mel": 1,
+    "bkl": 2,
+    "bcc": 3,
+    "akiec": 4,
+    "vasc": 5,
+    "df": 6
+  },
+  "dx_names": [
+    "nv (Nevus)",
+    "mel (Melanoma)",
+    "bkl (Queratosis Benigna)",
+    "bcc (Carcinoma Basocelular)",
+    "akiec (Queratosis Actinica)",
+    "vasc (Vascular)",
+    "df (Dermatofibroma)"
+  ],
+  "malignant_classes": [
+    "akiec",
+    "mel",
+    "bcc"
+  ],
+  "test_accuracy": 0.8333333333333334,
+  "test_macro_f1": 0.6994467198727731
+}

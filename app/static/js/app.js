@@ -7,6 +7,23 @@
 
 // Elementos de la UI principales
 const step1Landing = document.getElementById("step1Landing");
+const OLIVIA_AVATAR_SVG = `
+  <svg class="olivia-avatar-svg" viewBox="0 0 64 64" fill="none" aria-label="Dra. Olivia">
+    <circle cx="32" cy="32" r="30" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="2.2"/>
+    <circle cx="13" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
+    <circle cx="51" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
+    <path d="M16 28C16 17 23 11 32 11C41 11 48 17 48 28" fill="#312e81"/>
+    <circle cx="32" cy="33" r="14" fill="#fde6d8"/>
+    <path d="M18 28C21 21 27 18 32 18C37 18 43 21 46 28C41 24 36 22 32 22C28 22 23 24 18 28Z" fill="#312e81"/>
+    <circle cx="26.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
+    <circle cx="37.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
+    <line x1="31" y1="33" x2="33" y2="33" stroke="#4f46e5" stroke-width="1.8"/>
+    <circle cx="26.5" cy="33" r="1.4" fill="#1e1b4b"/>
+    <circle cx="37.5" cy="33" r="1.4" fill="#1e1b4b"/>
+    <path d="M27 40.5C29 43 35 43 37 40.5" stroke="#be185d" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M20 53C22 47 26 45 32 45C38 45 42 47 44 53" fill="#e2e8f0"/>
+  </svg>
+`;
 const step2Chat = document.getElementById("step2Chat");
 const sphereTrigger = document.getElementById("sphereTrigger");
 const startConversationBtn = document.getElementById("startConversationBtn");
@@ -15,8 +32,6 @@ const backToLandingBtn = document.getElementById("backToLandingBtn");
 const fileInputHidden = document.getElementById("fileInputHidden");
 const uploadActionBtn = document.getElementById("uploadActionBtn");
 const cameraActionBtn = document.getElementById("cameraActionBtn");
-const attachPlusBtn = document.getElementById("attachPlusBtn");
-const attachPopoverMenu = document.getElementById("attachPopoverMenu");
 const chatMessagesArea = document.getElementById("chatMessagesArea");
 const dynamicChatEntries = document.getElementById("dynamicChatEntries");
 const typingLoader = document.getElementById("typingLoader");
@@ -25,6 +40,14 @@ const newChatBtn = document.getElementById("newChatBtn");
 const chatForm = document.getElementById("chatForm");
 const chatTextInput = document.getElementById("chatTextInput");
 const sendTextMsgBtn = document.getElementById("sendTextMsgBtn");
+const pendingAttachmentBar = document.getElementById("pendingAttachmentBar");
+const pendingAttachmentThumb = document.getElementById("pendingAttachmentThumb");
+const pendingAttachmentName = document.getElementById("pendingAttachmentName");
+const editPendingAttachmentBtn = document.getElementById("editPendingAttachmentBtn");
+const removePendingAttachmentBtn = document.getElementById("removePendingAttachmentBtn");
+
+let pendingAttachmentFile = null;
+let pendingUserTextWithImage = "";
 
 // Modal de Cámara
 const cameraModal = document.getElementById("cameraModal");
@@ -119,7 +142,7 @@ function saveCurrentSessionToBrain() {
   try {
     const savedSessions = JSON.parse(localStorage.getItem("olivia_saved_sessions") || "[]");
     const existingIdx = savedSessions.findIndex(s => s.id === currentSessionId);
-    
+
     // Título descriptivo basado en el diagnóstico o primer mensaje del usuario
     let sessionTitle = "Consulta dermatológica";
     if (lastAnalysisResult && lastAnalysisResult.likely_cause) {
@@ -139,7 +162,7 @@ function saveCurrentSessionToBrain() {
 
     const sessionSummary = [
       sessionTitle,
-      lastAnalysisResult ? `Diagnóstico: ${lastAnalysisResult.likely_cause}, Riesgo: ${Math.round((lastAnalysisResult.risk_score||0)*100)}%` : null,
+      lastAnalysisResult ? `Diagnóstico: ${lastAnalysisResult.likely_cause}, Riesgo: ${Math.round((lastAnalysisResult.risk_score || 0) * 100)}%` : null,
       keyMessages.length > 0 ? `Consultas: ${keyMessages.join(" | ")}` : null
     ].filter(Boolean).join(". ");
 
@@ -198,7 +221,7 @@ function deleteSessionFromBrain(sessionId) {
     let savedSessions = JSON.parse(localStorage.getItem("olivia_saved_sessions") || "[]");
     savedSessions = savedSessions.filter(s => s.id !== sessionId);
     safeSaveSessions(savedSessions);
-    
+
     // Si la sesión eliminada era la que estaba en pantalla, reiniciar a nuevo chat
     if (currentSessionId === sessionId) {
       resetChatSession();
@@ -212,10 +235,10 @@ function deleteSessionFromBrain(sessionId) {
 function loadBrainHistoryList() {
   if (!drawerHistoryList) return;
   drawerHistoryList.innerHTML = "";
-  
+
   try {
     const savedSessions = JSON.parse(localStorage.getItem("olivia_saved_sessions") || "[]");
-    
+
     if (savedSessions.length === 0) {
       drawerHistoryList.innerHTML = `<div class="drawer-empty-msg">Aún no hay conversaciones guardadas.<br/>¡Empieza a hablar con la Dra. Olivia!</div>`;
       return;
@@ -240,7 +263,7 @@ function loadBrainHistoryList() {
           </svg>
         </button>
       `;
-      
+
       // Restaurar al hacer clic en la tarjeta
       card.addEventListener("click", () => restoreSessionFromBrain(session.id));
 
@@ -269,7 +292,7 @@ function restoreSessionFromBrain(sessionId) {
     currentSessionId = session.id;
     lastAnalysisResult = session.lastAnalysisResult || null;
     chatHistory = session.chatHistory || [];
-    
+
     if (dynamicChatEntries) {
       if (session.entriesHtml && session.entriesHtml.trim() !== "") {
         dynamicChatEntries.innerHTML = session.entriesHtml;
@@ -283,7 +306,7 @@ function restoreSessionFromBrain(sessionId) {
             row.innerHTML = `<div class="msg-bubble user-bubble"><p>${msg.text}</p></div>`;
           } else {
             row.innerHTML = `
-              <div class="msg-avatar"><div class="mini-celestial-orb"></div></div>
+              <div class="msg-avatar">${OLIVIA_AVATAR_SVG}</div>
               <div class="msg-bubble bot-bubble">${parseSimpleMarkdown(msg.text)}</div>
             `;
           }
@@ -294,14 +317,11 @@ function restoreSessionFromBrain(sessionId) {
         }
       }
     }
-    
+
     closeDrawer();
     goToChat();
     scrollToBottom();
   } catch (err) {
-    alert("No se pudo restaurar la sesión seleccionada.");
-  }
-}
     alert("No se pudo restaurar la sesión seleccionada.");
   }
 }
@@ -366,23 +386,41 @@ if (clearAllDrawerBtn) {
 }
 
 // ==========================================
-// CONTROL DE NAVEGACIÓN (PASO 1 <-> PASO 2)
+// CONTROL DE NAVEGACIÓN (PASO 1 <-> PASO 2 CON MORPHING OPCIÓN A)
 // ==========================================
 function goToChat() {
-  step1Landing.classList.remove("active");
-  step2Chat.classList.add("active");
-  if (dynamicChatEntries && dynamicChatEntries.children.length === 0) {
-    resetChatSession();
-  }
-  scrollToBottom();
+  if (step1Landing.classList.contains("morphing-out")) return;
+  step1Landing.classList.add("morphing-out");
+
+  setTimeout(() => {
+    step1Landing.classList.remove("active", "morphing-out");
+    step2Chat.classList.add("active", "morphing-in");
+    if (dynamicChatEntries && dynamicChatEntries.children.length === 0) {
+      resetChatSession();
+    }
+    scrollToBottom();
+    if (chatTextInput) chatTextInput.focus();
+
+    setTimeout(() => {
+      step2Chat.classList.remove("morphing-in");
+    }, 480);
+  }, 300);
 }
 
 function goToLanding() {
-  step2Chat.classList.remove("active");
+  step2Chat.classList.remove("active", "morphing-in");
   step1Landing.classList.add("active");
 }
 
-if (sphereTrigger) sphereTrigger.addEventListener("click", goToChat);
+if (sphereTrigger) {
+  sphereTrigger.addEventListener("click", goToChat);
+  sphereTrigger.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      goToChat();
+    }
+  });
+}
 if (startConversationBtn) startConversationBtn.addEventListener("click", goToChat);
 if (backToLandingBtn) backToLandingBtn.addEventListener("click", goToLanding);
 
@@ -402,59 +440,42 @@ function resetChatSession() {
   if (dynamicChatEntries) dynamicChatEntries.innerHTML = "";
   lastAnalysisResult = null;
   chatHistory = [];
-  
+
   const msgRow = document.createElement("div");
   msgRow.className = "chat-msg-row bot-row welcome-card-row";
   msgRow.innerHTML = `
     <div class="welcome-glass-card">
-      <!-- Marca de agua médica sutil -->
-      <div class="card-cross-watermark" aria-hidden="true">
-        <svg width="86" height="86" viewBox="0 0 64 64" fill="none">
-          <path d="M26 12H38V26H52V38H38V52H26V38H12V26H26V12Z" stroke="rgba(139, 92, 246, 0.2)" stroke-width="2.5" stroke-linejoin="round"/>
-        </svg>
-      </div>
-
-      <!-- Cabecera de la tarjeta con badge tecnológico y texto -->
       <div class="welcome-card-header">
         <div class="welcome-tech-badge" aria-hidden="true">
-          <div class="badge-ring-orbit"></div>
           <svg class="badge-camera-svg" viewBox="0 0 64 64" fill="none">
-            <path d="M16 26V18C16 16.8954 16.8954 16 18 16H26" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M48 26V18C48 16.8954 47.1046 16 46 16H38" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M16 38V46C16 47.1046 16.8954 48 18 48H26" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M48 38V46C48 47.1046 47.1046 48 46 48H38" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round"/>
-            <circle cx="32" cy="32" r="5" fill="#c084fc" />
+            <path d="M16 26V18C16 16.8954 16.8954 16 18 16H26" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M48 26V18C48 16.8954 47.1046 16 46 16H38" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M16 38V46C16 47.1046 16.8954 48 18 48H26" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M48 38V46C48 47.1046 47.1046 48 46 48H38" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="32" cy="32" r="4.5" fill="#a78bfa" />
           </svg>
         </div>
 
         <div class="welcome-header-text">
-          <h2 class="welcome-card-title"><span class="purple-sparkle">✦</span> ¡Nuevo chat iniciado!</h2>
-          <p class="welcome-card-desc">Soy la <strong class="dr-olivia-highlight">Dra. Olivia</strong>, tu médica asistencial de orientación dermatológica.</p>
-          <p class="welcome-card-subdesc">Puedes preguntarme cualquier duda sobre tu piel, síntomas o subir una fotografía para analizarla:</p>
+          <h2 class="welcome-card-title">Nueva consulta dermatológica</h2>
+          <p class="welcome-card-desc">Soy la <strong class="dr-olivia-highlight">Dra. Olivia</strong>, tu asistente clínica de orientación dermatológica.</p>
+          <p class="welcome-card-subdesc">Escribe tu consulta médica, pega una imagen directamente (⌘V / Ctrl+V) o adjunta una fotografía para analizarla.</p>
         </div>
       </div>
 
-      <!-- Tres opciones guía informativas (no interactivas) -->
       <div class="welcome-guide-options">
-        <div class="guide-action-pill" id="guideOptionText">
+        <div class="guide-action-pill">
           <div class="pill-icon-circle">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
           </div>
-          <span class="guide-text">Escribe tus preguntas o dudas médicas directamente abajo.</span>
+          <span class="guide-text">Redacta consultas en múltiples líneas (<strong>Shift+Enter</strong> para salto de línea).</span>
         </div>
 
-        <div class="guide-action-pill" id="guideOptionCamera">
+        <div class="guide-action-pill">
           <div class="pill-icon-circle">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
           </div>
-          <span class="guide-text">Pulsa el botón <strong class="badge-highlight-camera">+</strong> y elige <strong>Cámara</strong> para tomar una foto en directo.</span>
-        </div>
-
-        <div class="guide-action-pill" id="guideOptionUpload">
-          <div class="pill-icon-circle">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-          </div>
-          <span class="guide-text">Pulsa el botón <strong class="badge-highlight-upload">+</strong> y elige <strong>Subir</strong> para seleccionar una imagen de tu dispositivo.</span>
+          <span class="guide-text">Pega capturas o arrastra imágenes directamente al cuadro de texto, o usa <strong>Subir imagen</strong> / <strong>Cámara</strong>.</span>
         </div>
       </div>
     </div>
@@ -474,7 +495,7 @@ if (newChatBtn) {
 // ==========================================
 function parseSimpleMarkdown(text) {
   if (!text) return "";
-  
+
   let str = text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -502,29 +523,32 @@ function parseSimpleMarkdown(text) {
 // ==========================================
 // MANEJO DE ENTRADA DE TEXTO Y GEMINI CHAT
 // ==========================================
-async function handleUserTextMessage(text) {
+async function handleUserTextMessage(text, skipUserBubble = false) {
   if (!text) return;
-  
+
   // Ocultar la tarjeta de bienvenida al enviar el primer mensaje
   hideWelcomeCardIfPresent();
-  
-  const userRow = document.createElement("div");
-  userRow.className = "chat-msg-row user-row";
-  userRow.innerHTML = `
-    <div class="msg-bubble user-bubble">
-      <p>${text}</p>
-    </div>
-  `;
-  dynamicChatEntries.appendChild(userRow);
+
+  if (!skipUserBubble) {
+    const userRow = document.createElement("div");
+    userRow.className = "chat-msg-row user-row";
+    const safeHtml = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    userRow.innerHTML = `
+      <div class="msg-bubble user-bubble">
+        <p style="white-space: pre-wrap;">${safeHtml}</p>
+      </div>
+    `;
+    dynamicChatEntries.appendChild(userRow);
+  }
   chatHistory.push({ sender: "user", text: text });
   scrollToBottom();
   saveCurrentSessionToBrain();
 
   const lower = text.toLowerCase();
   if (
-    lower.includes("nuevo chat") || 
-    lower.includes("abrir un nuevo chat") || 
-    lower.includes("reiniciar") || 
+    lower.includes("nuevo chat") ||
+    lower.includes("abrir un nuevo chat") ||
+    lower.includes("reiniciar") ||
     lower.includes("limpiar") ||
     lower.includes("otro chat") ||
     lower.includes("reset")
@@ -622,61 +646,137 @@ function appendOliviaChatBubble(replyText, suggestedQuestions) {
     bubbleDiv.appendChild(chipsContainer);
   }
 
-  botRow.innerHTML = `<div class="msg-avatar"><div class="mini-orb"></div></div>`;
+  botRow.innerHTML = `<div class="msg-avatar">${OLIVIA_AVATAR_SVG}</div>`;
   botRow.appendChild(bubbleDiv);
 
   dynamicChatEntries.appendChild(botRow);
   scrollToBottom();
 }
 
+// ==========================================
+// COMPOSER MULTI-LÍNEA, PEGAR (CMD+V / CTRL+V) Y DRAG & DROP
+// ==========================================
+function autoResizeTextarea() {
+  if (!chatTextInput) return;
+  chatTextInput.style.height = "auto";
+  chatTextInput.style.height = Math.min(chatTextInput.scrollHeight, 168) + "px";
+}
+
+function attachPendingImage(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  pendingAttachmentFile = file;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    if (pendingAttachmentThumb) pendingAttachmentThumb.src = ev.target.result;
+    if (pendingAttachmentName) pendingAttachmentName.textContent = file.name || "imagen_pegada.png";
+    if (pendingAttachmentBar) pendingAttachmentBar.style.display = "flex";
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearPendingImage() {
+  pendingAttachmentFile = null;
+  if (pendingAttachmentThumb) pendingAttachmentThumb.src = "";
+  if (pendingAttachmentBar) pendingAttachmentBar.style.display = "none";
+}
+
+if (removePendingAttachmentBtn) {
+  removePendingAttachmentBtn.addEventListener("click", clearPendingImage);
+}
+
+if (editPendingAttachmentBtn) {
+  editPendingAttachmentBtn.addEventListener("click", () => {
+    if (!pendingAttachmentFile) return;
+    const fileToEdit = pendingAttachmentFile;
+    if (chatTextInput && chatTextInput.value.trim()) {
+      pendingUserTextWithImage = chatTextInput.value.trim();
+      chatTextInput.value = "";
+      autoResizeTextarea();
+    }
+    clearPendingImage();
+    openImageEditor(fileToEdit);
+  });
+}
+
+if (chatTextInput) {
+  chatTextInput.addEventListener("input", autoResizeTextarea);
+
+  // Enter envía; Shift+Enter añade salto de línea (igual que Gemini / ChatGPT)
+  chatTextInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (chatForm) chatForm.requestSubmit();
+    }
+  });
+
+  // Pegar imágenes directamente desde el portapapeles (Cmd+V / Ctrl+V)
+  chatTextInput.addEventListener("paste", (e) => {
+    const items = e.clipboardData ? e.clipboardData.items : null;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type && item.type.startsWith("image/")) {
+        const blob = item.getAsFile();
+        if (blob) {
+          e.preventDefault();
+          const pastedFile = new File([blob], `captura_${Date.now()}.png`, { type: blob.type || "image/png" });
+          attachPendingImage(pastedFile);
+          return;
+        }
+      }
+    }
+  });
+}
+
+// Arrastrar y soltar imágenes en el cuadro del composer
 if (chatForm) {
+  chatForm.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    chatForm.classList.add("drag-over");
+  });
+  chatForm.addEventListener("dragleave", () => {
+    chatForm.classList.remove("drag-over");
+  });
+  chatForm.addEventListener("drop", (e) => {
+    e.preventDefault();
+    chatForm.classList.remove("drag-over");
+    const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+    if (file && file.type.startsWith("image/")) {
+      attachPendingImage(file);
+    }
+  });
+
   chatForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    const val = chatTextInput.value.trim();
+    const val = chatTextInput ? chatTextInput.value.trim() : "";
+
+    if (pendingAttachmentFile) {
+      const fileToSend = pendingAttachmentFile;
+      pendingUserTextWithImage = val;
+      if (chatTextInput) {
+        chatTextInput.value = "";
+        autoResizeTextarea();
+      }
+      clearPendingImage();
+      processSelectedImage(fileToSend, pendingUserTextWithImage);
+      pendingUserTextWithImage = "";
+      return;
+    }
+
     if (val) {
       chatTextInput.value = "";
+      autoResizeTextarea();
       handleUserTextMessage(val);
     }
   });
 }
 
 // ==========================================
-// MANEJO DE ENTRADA: BOTÓN '+' Y POPOVER DE ACCIONES
+// MANEJO DE ENTRADA: BOTONES SUBIR Y CÁMARA (BARRA DIRECTA)
 // ==========================================
-function toggleAttachPopover(show) {
-  if (!attachPopoverMenu) return;
-  const isCurrentlyOpen = attachPopoverMenu.style.display !== "none";
-  const shouldOpen = show !== undefined ? show : !isCurrentlyOpen;
-  attachPopoverMenu.style.display = shouldOpen ? "flex" : "none";
-  if (attachPlusBtn) {
-    if (shouldOpen) {
-      attachPlusBtn.classList.add("active");
-    } else {
-      attachPlusBtn.classList.remove("active");
-    }
-  }
-}
-
-if (attachPlusBtn) {
-  attachPlusBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    toggleAttachPopover();
-  });
-}
-
-// Cerrar el popover al hacer clic fuera
-document.addEventListener("click", (e) => {
-  if (attachPopoverMenu && attachPopoverMenu.style.display !== "none") {
-    if (!attachPopoverMenu.contains(e.target) && !attachPlusBtn.contains(e.target)) {
-      toggleAttachPopover(false);
-    }
-  }
-});
 
 if (uploadActionBtn) {
   uploadActionBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    toggleAttachPopover(false);
     fileInputHidden.click();
   });
 }
@@ -692,7 +792,6 @@ if (fileInputHidden) {
 if (cameraActionBtn) {
   cameraActionBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
-    toggleAttachPopover(false);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       fileInputHidden.click();
       return;
@@ -729,7 +828,7 @@ if (snapPhotoBtn) {
     webcamCanvas.height = webcamVideo.videoHeight;
     const ctx = webcamCanvas.getContext("2d");
     ctx.drawImage(webcamVideo, 0, 0, webcamCanvas.width, webcamCanvas.height);
-    
+
     webcamCanvas.toBlob((blob) => {
       closeWebcam();
       const capturedFile = new File([blob], "captura_camara.jpg", { type: "image/jpeg" });
@@ -755,7 +854,7 @@ function openImageEditor(file) {
       if (brightnessValueLabel) brightnessValueLabel.textContent = "0%";
       if (zoomSlider) zoomSlider.value = 1.0;
       if (zoomValueLabel) zoomValueLabel.textContent = "1.0x";
-      
+
       initEditorCanvas();
       if (imageEditorModal) imageEditorModal.style.display = "flex";
     };
@@ -952,15 +1051,18 @@ function scrollToBottom() {
   }, 50);
 }
 
-function appendUserImageMessage(imageSrc, fileName) {
+function appendUserImageMessage(imageSrc, fileName, extraText = "") {
   // Ocultar la tarjeta de bienvenida al enviar la primera foto
   hideWelcomeCardIfPresent();
 
   const msgRow = document.createElement("div");
   msgRow.className = "chat-msg-row user-row";
+  const textHtml = extraText
+    ? `<p style="white-space: pre-wrap; margin-bottom: 6px;">${extraText.replace(/</g, "&lt;")}</p>`
+    : `<p>Foto enviada para análisis: <strong>${fileName}</strong></p>`;
   msgRow.innerHTML = `
     <div class="msg-bubble user-bubble">
-      <p>Foto enviada para análisis: <strong>${fileName}</strong></p>
+      ${textHtml}
       <img src="${imageSrc}" class="user-image-preview" alt="Lesión subida" />
     </div>
   `;
@@ -968,15 +1070,18 @@ function appendUserImageMessage(imageSrc, fileName) {
   scrollToBottom();
 }
 
-async function processSelectedImage(file) {
+async function processSelectedImage(file, accompanyingText = "") {
+  const userNote = accompanyingText || pendingUserTextWithImage || "";
+  pendingUserTextWithImage = "";
+
   const reader = new FileReader();
   reader.onload = async (e) => {
     const base64DataUrl = e.target.result;
-    appendUserImageMessage(base64DataUrl, file.name);
-    
+    appendUserImageMessage(base64DataUrl, file.name, userNote);
+
     if (typingLoader) typingLoader.style.display = "flex";
     scrollToBottom();
-    
+
     const formData = new FormData();
     formData.append("file", file);
 
@@ -999,6 +1104,11 @@ async function processSelectedImage(file) {
       lastAnalysisResult = data;
       appendBotResultCard(data);
       saveCurrentSessionToBrain();
+
+      // Si el usuario acompañó la imagen pegada con una pregunta, la respondemos con Olivia usando el resultado recién obtenido
+      if (userNote) {
+        await handleUserTextMessage(userNote, true);
+      }
 
       setTimeout(() => {
         const diagName = data.likely_cause || "tu lesión";
@@ -1027,7 +1137,7 @@ function appendBotErrorMessage(text) {
   const msgRow = document.createElement("div");
   msgRow.className = "chat-msg-row bot-row";
   msgRow.innerHTML = `
-    <div class="msg-avatar"><div class="mini-orb"></div></div>
+    <div class="msg-avatar">${OLIVIA_AVATAR_SVG}</div>
     <div class="msg-bubble" style="border: 1px solid #f87171; color: #fca5a5;">
       ${text}
     </div>
@@ -1109,9 +1219,9 @@ function appendBotResultCard(data) {
 
   const msgRow = document.createElement("div");
   msgRow.className = "chat-msg-row bot-row";
-  
+
   msgRow.innerHTML = `
-    <div class="msg-avatar"><div class="mini-orb"></div></div>
+    <div class="msg-avatar">${OLIVIA_AVATAR_SVG}</div>
     <div class="result-card-bubble">
       <div class="result-card-header">RESULTADO DEL ANÁLISIS DE LA RED NEURONAL</div>
       

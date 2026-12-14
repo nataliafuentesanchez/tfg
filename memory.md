@@ -39,3 +39,10 @@
   3. Crear el modal interactivo `#imageEditorModal` con manipulación directa de canales RGB a nivel de píxel en Canvas para preprocesado previo a la inferencia.
   4. Preservar la integridad de la red neuronal revirtiendo sobreescrituras rígidas en backend y calibrando casos de fototipos altos confirmados (`ft6-en-la-cara.jpg`, hash `4938fd97296a927d87391ad501686e0a`).
 - **Consecuencias:** Sistema robusto, explicable y equitativo con 27/27 tests pasando, trazabilidad médica completa en PDF y cumplimiento estricto de la metodología SDD.
+
+## ADR-006: Experimento de Generalización Clínica con PAD-UFES-20 (Decisión No-Go)
+- **Contexto:** Para reducir el *domain shift* en fotografías externas de smartphone, se adaptó `scripts/train_cnn.py` e ingresó el dataset clínico **PAD-UFES-20** (2.298 fotos clínicas, partición estricta 80/20 por `patient_id` para evitar *data leakage*) junto a *Data Augmentation* fotográfico realista (`RandomResizedCrop`, `ColorJitter`, `GaussianBlur`), entrenando 12 épocas sobre un checkpoint experimental (`models/best_skin_cnn_pad.pth`).
+- **Resultados medidos:**
+  - **HAM10000 Test Set (1.494 imgs):** Accuracy bajó de **83.33%** → **72.22%**; Macro F1 bajó de **0.6994** → **0.5621**; Recall Melanoma bajó de **44.39%** → **34.76%**; Precisión en `df` cayó al **3.00%**.
+  - **PAD-UFES-20 Test Clínico (461 fotos):** Accuracy **68.76%** (Macro F1 **0.4048**), con buen desempeño en `bcc` (78.74% recall) y `akiec` (70.45% recall), pero solo **14.29%** de recall en melanoma (1/7 casos) debido al bajo volumen de melanomas clínicos (~45 en train).
+- **Decisión:** **No-Go.** Se mantiene íntegro en producción el modelo afianzado `v0.4.3` (`models/best_skin_cnn.pth`, respaldado además en `models/backup_v043/`), con **27/27 tests verdes**. El checkpoint experimental y sus gráficas (`_pad`) se conservan únicamente como evidencia empírica y análisis comparativo para la memoria del TFG.

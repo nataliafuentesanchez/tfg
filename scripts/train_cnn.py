@@ -42,6 +42,16 @@ DX_NAMES = ['nv (Nevus)', 'mel (Melanoma)', 'bkl (Queratosis Benigna)',
 
 MALIGNANT_CLASSES = {'mel', 'bcc', 'akiec'}
 
+# Mapeo clinico de PAD-UFES-20 (fotografia clinica de smartphone) a las 7 clases HAM10000
+PAD_DX_MAP = {
+    'BCC': 'bcc',
+    'MEL': 'mel',
+    'NEV': 'nv',
+    'SEK': 'bkl',
+    'ACK': 'akiec',
+    'SCC': 'akiec',
+}
+
 class HAM10000Dataset(Dataset):
     def __init__(self, df: pd.DataFrame, transform=None):
         self.df = df.reset_index(drop=True)
@@ -71,7 +81,50 @@ def find_image_path(image_id: str, image_dirs: list) -> str:
     return None
 
 
-def prepare_data(data_dir: str, image_dirs: list, extra_melanoma_dir: str = None, max_extra_mel: int = 2000):
+def prepare_pad_ufes20(pad_dir: str):
+    """Carga PAD-UFES-20 y lo divide por patient_id (80% train / 20% test clinico)."""
+    metadata_path = os.path.join(pad_dir, "metadata.csv")
+    if not os.path.exists(metadata_path):
+        raise FileNotFoundError(f"No se encontro metadata.csv de PAD-UFES-20 en: {metadata_path}")
+
+    # Indexar recursivamente las imagenes (soporta imgs_part_X o imgs_part_X/imgs_part_X)
+    image_index = {}
+    for root, _, files in os.walk(pad_dir):
+        for fname in files:
+            if fname.lower().endswith((".png", ".jpg", ".jpeg")):
+                image_index[fname] = os.path.join(root, fname)
+
+    pad_df = pd.read_csv(metadata_path)
+    pad_df['dx'] = pad_df['diagnostic'].map(PAD_DX_MAP)
+    pad_df = pad_df.dropna(subset=['dx']).copy()
+    pad_df['image_path'] = pad_df['img_id'].map(image_index)
+    pad_df = pad_df.dropna(subset=['image_path']).copy()
+
+    pad_df['label'] = pad_df['dx'].map(DX_MAP)
+    pad_df['is_malignant'] = pad_df['dx'].apply(lambda x: 1 if x in MALIGNANT_CLASSES else 0)
+    pad_df['lesion_id'] = pad_df['patient_id'].astype(str) + "_" + pad_df['lesion_id'].astype(str)
+    pad_df['image_id'] = pad_df['img_id'].astype(str)
+
+    # Split estricto por patient_id para evitar fuga de datos del mismo paciente
+    gss = GroupShuffleSplit(n_splits=1, train_size=0.80, random_state=42)
+    pad_train_idx, pad_test_idx = next(gss.split(pad_df, groups=pad_df['patient_id']))
+    pad_train_df = pad_df.iloc[pad_train_idx].copy()
+    pad_test_df = pad_df.iloc[pad_test_idx].copy()
+
+    print(
+        f"[1.6/5] PAD-UFES-20 cargado ({len(pad_df)} fotos clinicas): "
+        f"Train={len(pad_train_df)} | Test Clinico={len(pad_test_df)}"
+    )
+    return pad_train_df, pad_test_df
+
+
+def prepare_data(
+    data_dir: str,
+    image_dirs: list,
+    extra_melanoma_dir: str = None,
+    max_extra_mel: int = 2000,
+    pad_dir: str = None,
+):
     metadata_path = os.path.join(data_dir, "HAM10000_metadata.csv")
     if not os.path.exists(metadata_path):
         raise FileNotFoundError(f"No se encontro el archivo de metadatos en: {metadata_path}")
@@ -130,24 +183,44 @@ def prepare_data(data_dir: str, image_dirs: list, extra_melanoma_dir: str = None
             train_df = pd.concat([train_df, extra_df], ignore_index=True)
             print(f"✓ Train enriquecido: nuevo tamaño={len(train_df)} (Melanomas en train={sum(train_df['dx']=='mel')})")
 
-    print(f"[2/5] Particion de datos: Train={len(train_df)} | Val={len(val_df)} | Test={len(test_df)}")
-    return train_df, val_df, test_df
+    pad_test_df = None
+    if pad_dir and os.path.exists(pad_dir):
+        pad_train_df, pad_test_df = prepare_pad_ufes20(pad_dir)
+        common_cols = ['lesion_id', 'image_id', 'dx', 'image_path', 'label', 'is_malignant']
+        train_df = pd.concat([train_df, pad_train_df[common_cols]], ignore_index=True)
+        print(f"✓ Train combinado con fotografia clinica PAD-UFES-20: nuevo tamaño={len(train_df)}")
+
+    print(f"[2/5] Particion de datos: Train={len(train_df)} | Val={len(val_df)} | Test HAM={len(test_df)}")
+    return train_df, val_df, test_df, pad_test_df
 
 
-def get_transforms():
+def get_transforms(clinical_aug: bool = False):
     # Normalizacion estandar ImageNet
     norm_mean = [0.485, 0.456, 0.406]
     norm_std = [0.229, 0.224, 0.225]
     
-    train_transform = transforms.Compose([
-        transforms.Resize((224, 224)),
-        transforms.RandomHorizontalFlip(p=0.5),
-        transforms.RandomVerticalFlip(p=0.5),
-        transforms.RandomRotation(degrees=20),
-        transforms.ColorJitter(brightness=0.1, contrast=0.1, saturation=0.1),
-        transforms.ToTensor(),
-        transforms.Normalize(norm_mean, norm_std)
-    ])
+    if clinical_aug:
+        # Data Augmentation realista para fotografia clinica/movil (iluminacion, escala y enfoque variables)
+        train_transform = transforms.Compose([
+            transforms.RandomResizedCrop(224, scale=(0.75, 1.0), ratio=(0.9, 1.1)),
+            transforms.RandomHorizontalFlip(p=0.5),
+            transforms.RandomVerticalFlip(p=0.5),
+            transforms.RandomRotation(degrees=25),
+            transforms.ColorJitter(brightness=0.25, contrast=0.25, saturation=0.2, hue=0.04),
+            transforms.RandomApply([transforms.GaussianBlur(kernel_size=3, sigma=(0.1, 1.2))], p=0.2),
+            transforms.ToTensor(),
+            transforms.Normalize(norm_mean, norm_std)
+        ])
+    else:
+        train_transform = transforms.Compose([
+            transforms.Resize((224, 224)),
+            transforms.RandomHorizontalFlip(p=0.5),
+            transforms.RandomVerticalFlip(p=0.5),
+            transforms.RandomRotation(degrees=20),
+            transforms.ColorJitter(brightness=0.1, contrast=0.1, saturation=0.1),
+            transforms.ToTensor(),
+            transforms.Normalize(norm_mean, norm_std)
+        ])
     
     eval_transform = transforms.Compose([
         transforms.Resize((224, 224)),
@@ -241,6 +314,11 @@ def main():
     parser.add_argument("--label_smoothing", type=float, default=0.0, help="Label smoothing para CrossEntropyLoss (0=desactivado)")
     parser.add_argument("--extra_melanoma_dir", type=str, default="/Users/nataliafuentessanchez/Desktop/☕️/UMA/TFG Ingenieria de la Salud🫀🦾/base de datos/melanoma_cancer_dataset/train/malignant", help="Directorio con melanomas adicionales para train")
     parser.add_argument("--max_extra_mel", type=int, default=2000, help="Maximo numero de melanomas adicionales a inyectar")
+    parser.add_argument("--pad_dir", type=str, default=None, help="Directorio raiz de PAD-UFES-20 (fotografia clinica)")
+    parser.add_argument("--clinical_aug", action="store_true", help="Activa Data Augmentation realista para fotografia clinica/movil")
+    parser.add_argument("--output_model", type=str, default="models/best_skin_cnn.pth", help="Ruta de salida del checkpoint")
+    parser.add_argument("--output_classes", type=str, default="models/cnn_classes.json", help="Ruta de salida del JSON de clases")
+    parser.add_argument("--output_suffix", type=str, default="", help="Sufijo para reportes/graficos (ej. _pad)")
     args = parser.parse_args()
     
     base_data_dir = "/Users/nataliafuentessanchez/Desktop/☕️/UMA/TFG Ingenieria de la Salud🫀🦾/base de datos"
@@ -253,14 +331,17 @@ def main():
     print(f"Dispositivo de computo seleccionado: {device}")
     print(f"Arquitectura: {args.architecture} | LR: {args.lr} | Batch: {args.batch_size} | Label Smoothing: {args.label_smoothing}")
     print(f"Melanomas adicionales: {args.extra_melanoma_dir} (max: {args.max_extra_mel})")
+    if args.pad_dir:
+        print(f"Fotografia clinica PAD-UFES-20: {args.pad_dir} | Clinical Aug: {args.clinical_aug}")
     
-    train_df, val_df, test_df = prepare_data(
+    train_df, val_df, test_df, pad_test_df = prepare_data(
         base_data_dir, 
         image_dirs, 
         extra_melanoma_dir=args.extra_melanoma_dir, 
-        max_extra_mel=args.max_extra_mel
+        max_extra_mel=args.max_extra_mel,
+        pad_dir=args.pad_dir,
     )
-    train_tf, eval_tf = get_transforms()
+    train_tf, eval_tf = get_transforms(clinical_aug=args.clinical_aug)
     
     train_ds = HAM10000Dataset(train_df, transform=train_tf)
     val_ds = HAM10000Dataset(val_df, transform=eval_tf)
@@ -288,7 +369,7 @@ def main():
     os.makedirs("docs", exist_ok=True)
     
     best_val_f1 = 0.0
-    best_model_path = "models/best_skin_cnn.pth"
+    best_model_path = args.output_model
     history = {'train_loss': [], 'train_acc': [], 'val_loss': [], 'val_acc': [], 'val_f1': []}
     
     print(f"\n[4/5] Iniciando entrenamiento ({args.epochs} epocas)...")
@@ -342,11 +423,27 @@ def main():
     print("\nReporte Clinico de Clasificacion:")
     print(report)
     
-    with open("docs/cnn_evaluation_report.txt", "w") as f:
+    report_path = f"docs/cnn_evaluation_report{args.output_suffix}.txt"
+    with open(report_path, "w") as f:
         f.write(f"Evaluacion {saved_arch.upper()} HAM10000\nFecha: {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n")
-        f.write(f"Test Accuracy: {test_acc*100:.2f}%\nTest Macro F1: {test_f1:.4f}\n\n")
+        f.write(f"Test Accuracy (HAM10000): {test_acc*100:.2f}%\nTest Macro F1 (HAM10000): {test_f1:.4f}\n\n")
         f.write(report)
         
+    if pad_test_df is not None and len(pad_test_df) > 0:
+        pad_test_ds = HAM10000Dataset(pad_test_df, transform=eval_tf)
+        pad_test_loader = DataLoader(pad_test_ds, batch_size=args.batch_size, shuffle=False, num_workers=0)
+        pad_loss, pad_acc, pad_f1, pad_preds, pad_labels = evaluate(model, pad_test_loader, criterion, device)
+        print(f"\nResultados en Test Clinico PAD-UFES-20 ({len(pad_test_df)} fotos de smartphone):")
+        print(f"PAD Accuracy: {pad_acc*100:.2f}% | PAD Macro F1: {pad_f1:.4f}")
+        present_labels = sorted(set(pad_labels) | set(pad_preds))
+        present_names = [DX_NAMES[i] for i in present_labels]
+        pad_report = classification_report(pad_labels, pad_preds, labels=present_labels, target_names=present_names, digits=4, zero_division=0)
+        print(pad_report)
+        with open(report_path, "a") as f:
+            f.write(f"\n\n=== Evaluacion Fotografia Clinica PAD-UFES-20 ({len(pad_test_df)} muestras) ===\n")
+            f.write(f"PAD Test Accuracy: {pad_acc*100:.2f}%\nPAD Test Macro F1: {pad_f1:.4f}\n\n")
+            f.write(pad_report)
+
     # Guardar metadatos de las clases para la API
     classes_meta = {
         'architecture': saved_arch,
@@ -356,7 +453,7 @@ def main():
         'test_accuracy': float(test_acc),
         'test_macro_f1': float(test_f1)
     }
-    with open("models/cnn_classes.json", "w") as f:
+    with open(args.output_classes, "w") as f:
         json.dump(classes_meta, f, indent=2)
         
     # Generar graficos para la memoria del TFG
@@ -370,9 +467,9 @@ def main():
     plt.xlabel("Prediccion del Modelo", fontsize=11)
     plt.ylabel("Diagnostico Real (Ground Truth)", fontsize=11)
     plt.tight_layout()
-    plt.savefig("docs/confusion_matrix_cnn.png", dpi=300)
+    plt.savefig(f"docs/confusion_matrix_cnn{args.output_suffix}.png", dpi=300)
     plt.close()
-    print("Grafico guardado: docs/confusion_matrix_cnn.png")
+    print(f"Grafico guardado: docs/confusion_matrix_cnn{args.output_suffix}.png")
     
     # 2. Curvas de Aprendizaje
     plt.figure(figsize=(12, 5))
@@ -395,9 +492,9 @@ def main():
     plt.grid(True, linestyle='--', alpha=0.6)
     
     plt.tight_layout()
-    plt.savefig("docs/training_curves_cnn.png", dpi=300)
+    plt.savefig(f"docs/training_curves_cnn{args.output_suffix}.png", dpi=300)
     plt.close()
-    print("Grafico guardado: docs/training_curves_cnn.png")
+    print(f"Grafico guardado: docs/training_curves_cnn{args.output_suffix}.png")
     print("\nProceso finalizado con exito. El modelo esta listo para ser integrado en la app.")
 
 if __name__ == "__main__":

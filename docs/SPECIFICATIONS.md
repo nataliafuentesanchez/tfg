@@ -84,8 +84,9 @@
 
 ## ⚠️ 6. Riesgos y Mitigación
 
-- **Riesgo:** Dominio-shift entre imágenes dermatoscópicas (entrenamiento) y fotos de teléfono móvil (uso real).
+- **Riesgo:** Dominio-shift entre imágenes dermatoscópicas (entrenamiento HAM10000) y fotos de teléfono móvil / externas (uso real).
   - **Mitigación:** [CONFIRMADO] Regla de emergencia ABCDE multi-criterio + penalización de predicciones benignas de la CNN cuando los criterios morfológicos son contradictorios.
+  - **Mitigación (Fase 21 - En planificación `/plan`):** Ingesta experimental de fotografía clínica real (**PAD-UFES-20**) en `train_cnn.py` con mapeo de 6 clases (`BCC→bcc`, `MEL→mel`, `NEV→nv`, `SEK→bkl`, `ACK→akiec`, `SCC→akiec`), partición estricta por `patient_id` para evitar *data leakage*, y *Data Augmentation* fotográfico realista, manteniendo copia de seguridad íntegra en `models/backup_v043/`.
 - **Riesgo:** Error 503/404 de la API de Gemini por alta demanda.
   - **Mitigación:** [CONFIRMADO] Cascada de 3 modelos candidatos con fallback al motor local si todos fallan.
 - **Riesgo clínico y regulatorio:** Sobre-interpretación del sistema como diagnóstico definitivo.

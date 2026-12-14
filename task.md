@@ -2,13 +2,32 @@
 
 ## En curso
 
-- [x] Fase 20 - Rediseño Visual Premium: Portada Celestial con Esfera Orbitada y Panel Principal Glassmorphism
+- [x] Fase 22 - Estética Profesional Fullscreen, Morphing (Opción A), Textarea Multi-línea y Pegar/Soltar Imágenes (`v0.5.0`)
+  - [x] Planificación SDD registrada en `implementation_plan.md` y `task.md`
+  - [x] Portada sobria sin adornos infantiles y transición morphing (esfera → barra de chat)
+  - [x] Panel de chat a pantalla completa limpia (estilo Gemini/ChatGPT, columna centrada, tarjeta de bienvenida sobria)
+  - [x] `<textarea>` auto-expansible multi-línea (`Enter` envía / `Shift+Enter` salto de línea)
+  - [x] Pegar (`Cmd+V`/`Ctrl+V`) y Drag & Drop de imágenes con miniatura previa, recorte opcional y envío junto con texto
+  - [x] Verificación de tests (27/27 verdes) y actualización SDD (`diario_codigo.md` Día 19, `CHANGELOG.md`, `README.md`, `task.md`)
+
+- [x] Fase 21 - Generalización a Fotografía Clínica Real (PAD-UFES-20) — Cerrada con Decisión No-Go
+  - [x] Copia de seguridad del modelo afianzado en `models/backup_v043/` (`best_skin_cnn.pth` + `cnn_classes.json`)
+  - [x] Especificación y Plan SDD registrados en `docs/SPECIFICATIONS.md` e `implementation_plan.md`
+  - [x] Descarga y verificación de `PAD-UFES-20` (2.298 fotos clínicas en 6 clases)
+  - [x] Adaptación de `scripts/train_cnn.py` (mapeo 6→7 clases, split por `patient_id`, Data Augmentation clínico y salida experimental)
+  - [x] Entrenamiento (12 épocas, `models/best_skin_cnn_pad.pth`) y benchmark comparativo: HAM10000 bajó a 72.22% (F1 0.5621) y PAD-UFES-20 obtuvo 68.76% (14.29% recall melanoma)
+  - [x] Decisión No-Go: mantenido el modelo afianzado `v0.4.3` (`83.33%` HAM10000, **27/27 tests verdes**) y cierre SDD (`memory.md` ADR-006, `diario_codigo.md`, `CHANGELOG.md`)
+
+- [x] Fase 20 - Rediseño Visual Premium: Portada Celestial con Esfera Orbitada y Panel Principal Glassmorphism (v0.4.0 - v0.4.3)
   - [x] Portada (Paso 1): Icono de visor dermatológico `[ . o . ]`, tipografía Playfair Display "OLIVIA", esfera celestial animada 3D iridiscente con anillos orbitales Saturno, partículas/estrellas centelleantes y plataforma de luz en suelo
-  - [x] Botón de inicio interactivo en píldora translúcida con borde neón púrpura, texto explicativo y chevron `>`
+  - [x] Botón de inicio interactivo en píldora translúcida con borde neón púrpura, texto de bienvenida a la cita con la Dra. Olivia y chevron `>`
   - [x] Pie de página con divisor sutil de corazón `── ♡ ──` y descargo médico-legal
   - [x] Panel principal (Paso 2): Header con avatar celestial mini-orb, "OLIVIA AI" y "TU ASISTENTE DERMATOLÓGICA", estado En línea y botón "← Inicio"
-  - [x] Tarjeta de bienvenida Glassmorphism con insignia tecnológica, marca de agua de cruz médica translúcida y las 3 opciones de guía en píldoras interactivas
-  - [x] Barra inferior flotante redondeada con botones estilizados (📁 Subir, 📷 Cámara), input de consulta médica y botón circular de envío con avión
+  - [x] Tarjeta de bienvenida Glassmorphism con insignia tecnológica, marca de agua de cruz médica translúcida y las 3 opciones de guía informativas (desaparece al enviar el primer mensaje)
+  - [x] Barra inferior flotante redondeada con botones directos `Subir` y `Cámara`, input de consulta médica y botón circular de envío con avión
+  - [x] Persistencia resiliente del Cerebro de Olivia: `cleanHtmlForStorage()`, `safeSaveSessions()` con podado en cascada anti-cuota de `localStorage`, guardado ligero sin Base64 pesados y fix en `gemini_service.py` (`and not brain_memory`) para recordar sesiones anteriores incluso ante saludos
+  - [x] Gestión de historial en el drawer lateral: botón de papelera individual en cada chat (`deleteSessionFromBrain()`) y botón "Vaciar" todo el historial con sus estilos CSS
+  - [x] Documentación de estudio para TFG generada en `docs/codigo_olivia.md` con explicación detallada de backend, frontend, modelo CNN y tests
   - [x] Fondos cósmicos con ondas aurorales sutiles en esquinas
   - [x] Verificación de no regresión y tests verdes (27/27 pasando)
 
@@ -195,15 +214,11 @@
 
 ## Snapshot de Contexto
 
-- **Fecha:** 2026-11-23 (Día 17 - Cierre de Sesión: Rediseño Visual Sci-Fi Deep Space Glassmorphism)
-- **Versión Actual:** `v0.4.0` (Fase SDD: Rediseño Estético Premium y Pulido Visual)
-- **Estado exacto:** Sesión 17 completada con éxito. Sistema 100% operativo y probado:
-  1. **Portada / Landing (Paso 1):** Icono de visor dermatológico `[ . o . ]`, tipografía Playfair Display "OLIVIA", frase inspiracional con resalte en color púrpura ("piel"), esfera celestial 3D iridiscente con animación fluida de flotación (`celestialFloat`), doble anillo orbital Saturno 3D neón, estrellas centelleantes y plataforma elíptica luminosa en el suelo.
-  2. **Botón de Inicio:** Píldora translúcida con borde neón púrpura (`Presiona la esfera para comenzar tu conversación con Olivia`) y chevron interactivo `>`, que activa el cambio fluido a la vista de chat.
-  3. **Footer Portada:** Divisor simétrico con corazón `── ♡ ──` y descargo médico-legal integrado.
-  4. **Chat Header (Paso 2):** Avatar con mini orbe celestial iridiscente, título "OLIVIA AI", subtítulo uppercase espaciado "TU ASISTENTE DERMATOLÓGICA", píldora de estado `🟢 En línea` y botón accesible `← Inicio`.
-  5. **Tarjeta de Bienvenida Glassmorphism:** Tarjeta con fondo frosted glass oscuro, resplandor neón periférico, marca de agua con cruz médica translúcida, badge tecnológico superior con esquinas de cámara y anillo orbital diagonal, saludo de la Dra. Olivia, y 3 píldoras de guía informativas (no interactivas, ya que las acciones residen en el botón `+`). La tarjeta de bienvenida se oculta automáticamente tan pronto como el usuario envía su primer mensaje o fotografía para dejar espacio a la conversación.
-  6. **Barra de Entrada Flotante (Estilo Imagen 3):** Píldora inferior flotante con bordes redondeados y glow violeta, botón circular `+` en el extremo izquierdo con menú popover flotante (Cámara en vivo y Subir imagen), cápsula interior para el campo de texto ("Escribe tu consulta médica...") y botón circular morado de envío con icono de avión de papel `✈`.
-  7. **Suite de Pruebas:** 27/27 tests pasando (100% verde sin ninguna regresión funcional ni clínica).
-  8. **Servidor activo:** Uvicorn en ejecución con recarga automática en `http://127.0.0.1:8000/`.
-- **Próximo paso:** Pruebas visuales finales por parte de la usuaria en su navegador y preparación de la memoria/documentación del TFG.
+- **Fecha:** 2026-12-14 (Cierre de Fase 22 / `v0.5.0` — Estética Profesional Fullscreen, Morphing Opción A, Textarea Multi-línea y Pegar/Soltar)
+- **Versión Actual:** `v0.5.0` (Fase SDD: `/ship` completado)
+- **Estado exacto:** Sistema 100% operativo, documentado y verificado:
+  1. **Portada y Transición Morphing (Opción A):** Portada minimalista sin adornos infantiles; al pulsar la esfera, desciende y se transforma suavemente en el composer del chat.
+  2. **Chat Fullscreen + Composer Multi-línea:** Layout a pantalla completa centrado (`820 px`), `<textarea>` auto-expansible (`Enter` envía, `Shift+Enter` nueva línea), pegado de imágenes (`Cmd+V`/`Ctrl+V`) y *Drag & Drop* con miniatura previa y opción de recorte/brillo antes de enviar junto con texto.
+  3. **Documentación y Memoria TFG:** Copias actualizadas en `MEMORIA_TFG_NATALIAFUENTESANCHEZ_corregida_v2.docx` (en `memoria/punto 6/` y `Downloads`), experimentos PAD-UFES-20 / TTA / Constancia de Color en `docs/diario_codigo.md` (Día 18) y rediseño UI en Día 19, `CHANGELOG.md` y `README.md`.
+  4. **Suite de Pruebas:** 27/27 tests pasando (`tests/unit/` y `tests/test_gradcam.py`).
+- **Próximo paso:** Revisión visual de OLIVIA en `http://127.0.0.1:8000/` y redacción de los capítulos 6–9 de la memoria del TFG.
