@@ -118,3 +118,10 @@
 ---
 
 **Instrucción para la IA:** Este documento está en fase `/build` v0.3.0. La migración a ResNet-50 con CrossEntropyLoss + label_smoothing está en progreso. Una vez completado el entrenamiento y validación, iniciar fase `/ship`.
+## Sincronización SDD — Hasta commit v.0.3.3 (6c429a9) / Changelog v0.5.0 (2026-12-21)
+- **UI y experiencia de chat:** Rediseño fullscreen con columna centrada (820 px), transición morphing desde portada minimalista, composer `<textarea>` multi-línea (`Enter` / `Shift+Enter`), Drag & Drop y pegar (`Cmd+V`/`Ctrl+V`) de imágenes, avatar orbe y editor clínico con contraste (`-30%` a `+30%`) y **Analizar original**.
+- **Historial y persistencia:** Papelera individual y vaciado en el drawer lateral, botones directos de `Subir` y `Cámara`, y persistencia resiliente en `localStorage` (`cleanHtmlForStorage()`, `safeSaveSessions()`, reconstrucción desde `chatHistory`).
+- **Servicio conversacional:** Ajuste en `app/services/gemini_service.py` para que los saludos simples sigan consultando memoria previa cuando exista contexto o memoria del cerebro.
+- **ML y generalización (PAD-UFES-20 — No-Go / ADR-006):** Soporte experimental en `scripts/train_cnn.py` (división estricta por `patient_id` 80/20, `models/best_skin_cnn_pad.pth`, 12 épocas: 72.22% en HAM10000 y 68.76% en PAD-UFES-20, 14.29% recall en melanoma). Se mantiene en producción el modelo `v0.4.3` (83.33% en HAM10000, 27/27 tests) y se respalda en `models/backup_v043/`.
+- **Documentación asociada:** `docs/codigo_olivia.md`, `docs/cnn_evaluation_report_pad.txt`, matrices/curvas en `docs/` y `memory.md`.
+- **Pendiente de reconciliar en Antigravity:** Auditar requisitos formales, contratos API (`app/api/routes.py`) y criterios de aceptación frente a la rama actual.
