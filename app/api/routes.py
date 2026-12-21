@@ -28,7 +28,7 @@ def index() -> str:
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/static/css/styles.css?v=5.1" />
+    <link rel="stylesheet" href="/static/css/styles.css?v=5.5" />
   </head>
   <body>
     <div class="app-viewport">
@@ -47,8 +47,11 @@ def index() -> str:
             <p class="brand-tagline">Orientación dermatológica asistida por inteligencia artificial</p>
           </div>
 
-          <!-- Esfera Luminosa Minimalista (se transforma en la barra de chat al pulsar) -->
+          <!-- Esfera Luminosa Minimalista (se transforma en ondas hacia la barra de chat al pulsar) -->
           <div class="celestial-system-container" id="sphereTrigger" role="button" tabindex="0" title="Pulsa para iniciar la consulta">
+            <div class="morph-wave wave-1" aria-hidden="true"></div>
+            <div class="morph-wave wave-2" aria-hidden="true"></div>
+            <div class="morph-wave wave-3" aria-hidden="true"></div>
             <div class="celestial-orb-3d-wrap" id="morphOrbWrap">
               <div class="orb-halo-ambient"></div>
               <div class="celestial-sphere-body">
@@ -82,21 +85,7 @@ def index() -> str:
             <div class="chat-header-inner">
               <div class="chat-header-left" id="openHistoryDrawerBtn" title="Ver historial de conversaciones">
                 <div class="header-avatar">
-                  <svg class="olivia-avatar-svg" viewBox="0 0 64 64" fill="none" aria-label="Dra. Olivia">
-                    <circle cx="32" cy="32" r="30" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="2.2"/>
-                    <circle cx="13" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
-                    <circle cx="51" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
-                    <path d="M16 28C16 17 23 11 32 11C41 11 48 17 48 28" fill="#312e81"/>
-                    <circle cx="32" cy="33" r="14" fill="#fde6d8"/>
-                    <path d="M18 28C21 21 27 18 32 18C37 18 43 21 46 28C41 24 36 22 32 22C28 22 23 24 18 28Z" fill="#312e81"/>
-                    <circle cx="26.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
-                    <circle cx="37.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
-                    <line x1="31" y1="33" x2="33" y2="33" stroke="#4f46e5" stroke-width="1.8"/>
-                    <circle cx="26.5" cy="33" r="1.4" fill="#1e1b4b"/>
-                    <circle cx="37.5" cy="33" r="1.4" fill="#1e1b4b"/>
-                    <path d="M27 40.5C29 43 35 43 37 40.5" stroke="#be185d" stroke-width="1.9" stroke-linecap="round"/>
-                    <path d="M20 53C22 47 26 45 32 45C38 45 42 47 44 53" fill="#e2e8f0"/>
-                  </svg>
+                  <div class="olivia-orb-avatar" aria-label="Dra. Olivia"></div>
                 </div>
                 <div class="header-meta">
                   <span class="bot-name-main">OLIVIA AI</span>
@@ -123,21 +112,7 @@ def index() -> str:
               <!-- Loader animado mientras analiza -->
               <div class="chat-msg-row bot-row" id="typingLoader" style="display: none;">
                 <div class="msg-avatar">
-                  <svg class="olivia-avatar-svg" viewBox="0 0 64 64" fill="none" aria-label="Dra. Olivia">
-                    <circle cx="32" cy="32" r="30" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="2.2"/>
-                    <circle cx="13" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
-                    <circle cx="51" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
-                    <path d="M16 28C16 17 23 11 32 11C41 11 48 17 48 28" fill="#312e81"/>
-                    <circle cx="32" cy="33" r="14" fill="#fde6d8"/>
-                    <path d="M18 28C21 21 27 18 32 18C37 18 43 21 46 28C41 24 36 22 32 22C28 22 23 24 18 28Z" fill="#312e81"/>
-                    <circle cx="26.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
-                    <circle cx="37.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
-                    <line x1="31" y1="33" x2="33" y2="33" stroke="#4f46e5" stroke-width="1.8"/>
-                    <circle cx="26.5" cy="33" r="1.4" fill="#1e1b4b"/>
-                    <circle cx="37.5" cy="33" r="1.4" fill="#1e1b4b"/>
-                    <path d="M27 40.5C29 43 35 43 37 40.5" stroke="#be185d" stroke-width="1.9" stroke-linecap="round"/>
-                    <path d="M20 53C22 47 26 45 32 45C38 45 42 47 44 53" fill="#e2e8f0"/>
-                  </svg>
+                  <div class="olivia-orb-avatar" aria-label="Dra. Olivia"></div>
                 </div>
                 <div class="msg-bubble loading-bubble">
                   <div class="typing-dots">
@@ -301,6 +276,14 @@ def index() -> str:
           </div>
 
           <div class="control-group">
+            <label for="contrastSlider" class="control-label">
+              <span>◐ Contraste:</span>
+              <span id="contrastValueLabel" class="control-val-badge">0%</span>
+            </label>
+            <input type="range" id="contrastSlider" min="-30" max="30" value="0" step="1" class="custom-slider" />
+          </div>
+
+          <div class="control-group">
             <label for="zoomSlider" class="control-label">
               <span>🔍 Zoom / Escala:</span>
               <span id="zoomValueLabel" class="control-val-badge">1.0x</span>
@@ -310,13 +293,14 @@ def index() -> str:
         </div>
 
         <div class="editor-help-text">
-          <span>💡 Arrastra la imagen para centrar el lunar en el recuadro y usa el zoom si es necesario.</span>
+          <span>💡 Deja un margen de piel sana alrededor de la lesión sin cortar los bordes, o analiza la foto original directamente.</span>
         </div>
 
         <div class="editor-actions">
-          <button class="action-btn btn-cancel-editor" id="cancelEditorBtn" type="button">🔄 Cancelar</button>
+          <button class="action-btn btn-cancel-editor" id="cancelEditorBtn" type="button">Cancelar</button>
+          <button class="action-btn btn-original-editor" id="analyzeOriginalBtn" type="button">🖼️ Analizar original</button>
           <button class="action-btn btn-confirm-editor" id="confirmEditorBtn" type="button">
-            <span>✅ Confirmar y Analizar</span>
+            <span>✅ Confirmar recorte</span>
           </button>
         </div>
       </div>
@@ -358,7 +342,7 @@ def index() -> str:
       </div>
     </div>
 
-    <script src="/static/js/app.js?v=5.1"></script>
+    <script src="/static/js/app.js?v=5.5"></script>
   </body>
 </html>
 """

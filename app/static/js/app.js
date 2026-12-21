@@ -7,23 +7,7 @@
 
 // Elementos de la UI principales
 const step1Landing = document.getElementById("step1Landing");
-const OLIVIA_AVATAR_SVG = `
-  <svg class="olivia-avatar-svg" viewBox="0 0 64 64" fill="none" aria-label="Dra. Olivia">
-    <circle cx="32" cy="32" r="30" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="2.2"/>
-    <circle cx="13" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
-    <circle cx="51" cy="27" r="7" fill="#312e81" stroke="#a78bfa" stroke-width="1.5"/>
-    <path d="M16 28C16 17 23 11 32 11C41 11 48 17 48 28" fill="#312e81"/>
-    <circle cx="32" cy="33" r="14" fill="#fde6d8"/>
-    <path d="M18 28C21 21 27 18 32 18C37 18 43 21 46 28C41 24 36 22 32 22C28 22 23 24 18 28Z" fill="#312e81"/>
-    <circle cx="26.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
-    <circle cx="37.5" cy="33" r="4.5" stroke="#4f46e5" stroke-width="1.8" fill="rgba(255,255,255,0.28)"/>
-    <line x1="31" y1="33" x2="33" y2="33" stroke="#4f46e5" stroke-width="1.8"/>
-    <circle cx="26.5" cy="33" r="1.4" fill="#1e1b4b"/>
-    <circle cx="37.5" cy="33" r="1.4" fill="#1e1b4b"/>
-    <path d="M27 40.5C29 43 35 43 37 40.5" stroke="#be185d" stroke-width="1.9" stroke-linecap="round"/>
-    <path d="M20 53C22 47 26 45 32 45C38 45 42 47 44 53" fill="#e2e8f0"/>
-  </svg>
-`;
+const OLIVIA_AVATAR_SVG = `<div class="olivia-orb-avatar" aria-label="Dra. Olivia"></div>`;
 const step2Chat = document.getElementById("step2Chat");
 const sphereTrigger = document.getElementById("sphereTrigger");
 const startConversationBtn = document.getElementById("startConversationBtn");
@@ -67,18 +51,23 @@ const editorCanvas = document.getElementById("editorCanvas");
 const editorCanvasContainer = document.getElementById("editorCanvasContainer");
 const brightnessSlider = document.getElementById("brightnessSlider");
 const brightnessValueLabel = document.getElementById("brightnessValueLabel");
+const contrastSlider = document.getElementById("contrastSlider");
+const contrastValueLabel = document.getElementById("contrastValueLabel");
 const zoomSlider = document.getElementById("zoomSlider");
 const zoomValueLabel = document.getElementById("zoomValueLabel");
+const analyzeOriginalBtn = document.getElementById("analyzeOriginalBtn");
 
 let editorImg = new Image();
 let editorScale = 1.0;
 let editorBrightness = 0;
+let editorContrast = 0;
 let editorPanX = 0;
 let editorPanY = 0;
 let isPanning = false;
 let startPanX = 0;
 let startPanY = 0;
 let pendingFileName = "lesion.jpg";
+let pendingOriginalFile = null;
 
 // Panel Lateral (Cerebro e Historial)
 const openHistoryDrawerBtn = document.getElementById("openHistoryDrawerBtn");
@@ -403,8 +392,8 @@ function goToChat() {
 
     setTimeout(() => {
       step2Chat.classList.remove("morphing-in");
-    }, 480);
-  }, 300);
+    }, 920);
+  }, 900);
 }
 
 function goToLanding() {
@@ -841,6 +830,7 @@ if (snapPhotoBtn) {
 // EDITOR INTERACTIVO: RECORTE Y BRILLO
 // ==========================================
 function openImageEditor(file) {
+  pendingOriginalFile = file;
   pendingFileName = file.name || "captura.jpg";
   const reader = new FileReader();
   reader.onload = (e) => {
@@ -848,10 +838,13 @@ function openImageEditor(file) {
     editorImg.onload = () => {
       editorScale = 1.0;
       editorBrightness = 0;
+      editorContrast = 0;
       editorPanX = 0;
       editorPanY = 0;
       if (brightnessSlider) brightnessSlider.value = 0;
       if (brightnessValueLabel) brightnessValueLabel.textContent = "0%";
+      if (contrastSlider) contrastSlider.value = 0;
+      if (contrastValueLabel) contrastValueLabel.textContent = "0%";
       if (zoomSlider) zoomSlider.value = 1.0;
       if (zoomValueLabel) zoomValueLabel.textContent = "1.0x";
 
@@ -872,12 +865,37 @@ if (closeEditorBtn) closeEditorBtn.addEventListener("click", closeImageEditor);
 if (closeEditorBackdrop) closeEditorBackdrop.addEventListener("click", closeImageEditor);
 if (cancelEditorBtn) cancelEditorBtn.addEventListener("click", closeImageEditor);
 
+if (analyzeOriginalBtn) {
+  analyzeOriginalBtn.addEventListener("click", () => {
+    const originalFile = pendingOriginalFile;
+    closeImageEditor();
+    if (originalFile) {
+      processSelectedImage(originalFile);
+    }
+  });
+}
+
 function initEditorCanvas() {
   if (!editorCanvas || !editorImg.width) return;
   const containerSize = editorCanvasContainer ? editorCanvasContainer.clientWidth || 320 : 320;
   editorCanvas.width = containerSize;
   editorCanvas.height = containerSize;
   renderEditor();
+}
+
+function applyBrightnessAndContrast(ctx, width, height) {
+  if (editorBrightness === 0 && editorContrast === 0) return;
+  const imgData = ctx.getImageData(0, 0, width, height);
+  const d = imgData.data;
+  const bOffset = Number(editorBrightness) * 1.8;
+  const cVal = Number(editorContrast) * 2.55; // [-76.5, +76.5]
+  const cFactor = (259 * (cVal + 255)) / (255 * (259 - cVal));
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = Math.min(255, Math.max(0, cFactor * (d[i] + bOffset - 128) + 128));
+    d[i + 1] = Math.min(255, Math.max(0, cFactor * (d[i + 1] + bOffset - 128) + 128));
+    d[i + 2] = Math.min(255, Math.max(0, cFactor * (d[i + 2] + bOffset - 128) + 128));
+  }
+  ctx.putImageData(imgData, 0, 0);
 }
 
 function renderEditor() {
@@ -900,19 +918,7 @@ function renderEditor() {
   const cy = ch / 2 + editorPanY;
 
   ctx.drawImage(editorImg, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
-
-  // Aplicar ajuste de brillo pixel a pixel directo (100% compatible con todos los navegadores)
-  if (editorBrightness !== 0) {
-    const imgData = ctx.getImageData(0, 0, cw, ch);
-    const d = imgData.data;
-    const factor = Number(editorBrightness) * 1.8; // escala perceptible [-90, +90]
-    for (let i = 0; i < d.length; i += 4) {
-      d[i] = Math.min(255, Math.max(0, d[i] + factor));
-      d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + factor));
-      d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + factor));
-    }
-    ctx.putImageData(imgData, 0, 0);
-  }
+  applyBrightnessAndContrast(ctx, cw, ch);
 
   ctx.restore();
 }
@@ -923,6 +929,17 @@ if (brightnessSlider) {
     editorBrightness = Number(e.target.value);
     if (brightnessValueLabel) {
       brightnessValueLabel.textContent = (editorBrightness > 0 ? "+" : "") + editorBrightness + "%";
+    }
+    renderEditor();
+  });
+}
+
+// Control de Contraste
+if (contrastSlider) {
+  contrastSlider.addEventListener("input", (e) => {
+    editorContrast = Number(e.target.value);
+    if (contrastValueLabel) {
+      contrastValueLabel.textContent = (editorContrast > 0 ? "+" : "") + editorContrast + "%";
     }
     renderEditor();
   });
@@ -999,8 +1016,6 @@ if (confirmEditorBtn) {
     outCanvas.height = outSize;
     const outCtx = outCanvas.getContext("2d");
 
-    outCtx.filter = `brightness(${100 + Number(editorBrightness)}%)`;
-
     const cw = editorCanvas.width;
     const ch = editorCanvas.height;
     const baseScale = Math.max(cw / editorImg.width, ch / editorImg.height);
@@ -1021,18 +1036,8 @@ if (confirmEditorBtn) {
       drawH * ratio
     );
 
-    // Aplicar el mismo ajuste de brillo pixel a pixel al resultado final
-    if (editorBrightness !== 0) {
-      const outImgData = outCtx.getImageData(0, 0, outSize, outSize);
-      const od = outImgData.data;
-      const factor = Number(editorBrightness) * 1.8;
-      for (let i = 0; i < od.length; i += 4) {
-        od[i] = Math.min(255, Math.max(0, od[i] + factor));
-        od[i + 1] = Math.min(255, Math.max(0, od[i + 1] + factor));
-        od[i + 2] = Math.min(255, Math.max(0, od[i + 2] + factor));
-      }
-      outCtx.putImageData(outImgData, 0, 0);
-    }
+    // Aplicar el mismo ajuste de brillo y contraste pixel a pixel al resultado final
+    applyBrightnessAndContrast(outCtx, outSize, outSize);
 
     outCanvas.toBlob((blob) => {
       closeImageEditor();

@@ -11,6 +11,7 @@ This format follows Keep a Changelog and Semantic Versioning.
   - **Chat Fullscreen estilo Gemini/ChatGPT**: Área de conversación a pantalla completa con columna centrada (`820 px`) y tarjeta de bienvenida clínica sobria.
   - **Escritura multi-línea real**: Sustituido el `<input>` de una línea por un `<textarea>` auto-expansible (`Enter` envía, `Shift+Enter` añade salto de línea).
   - **Cortar/Pegar (`Cmd+V` / `Ctrl+V`) y Drag & Drop de imágenes**: Permite pegar o arrastrar imágenes directamente al cuadro de escritura con miniatura previa, botón rápido de recorte/brillo y envío conjunto con texto explicativo.
+  - **Avatar orbe minimalista y editor clínico ampliado (`v5.3`)**: Avatar orbe índigo/violeta sobrio para la Dra. Olivia, botón directo **Analizar original** en el modal del editor (para preservar márgenes perilesionales cuando no hace falta recortar) y control suave de **Contraste** (`-30%` a `+30%`).
 
 ### Added
 - **Experimento de Generalización Clínica con PAD-UFES-20 (Fase 21 — Decisión No-Go)**:

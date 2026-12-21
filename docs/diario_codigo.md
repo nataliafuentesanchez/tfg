@@ -5379,7 +5379,8 @@ Con el fin de comprobar si era posible aumentar la fiabilidad del modelo afianza
 - **Portapapeles (`Cmd+V` / `Ctrl+V`) y *Drag & Drop*:** Añadidos listeners `paste` y `dragover`/`drop` sobre el cuadro de escritura (`#chatForm`) con barra de previsualización (`#pendingAttachmentBar`), botón rápido **Recortar / Brillo** hacia el editor Canvas y envío combinado de imagen + texto en una misma consulta (`processSelectedImage` + `handleUserTextMessage(note, true)`).
 
 ### 19.3 Cierre SDD y Validación
-- **Avatar ilustrado de la Dra. Olivia:** Sustituido el icono circular genérico del chat y cabecera por un avatar SVG propio de la Dra. Olivia (rostro sonriente con gafas y dos coletas, integrado en la paleta violeta/índigo del sistema, versión `v5.1`).
+- **Avatar orbe minimalista de la Dra. Olivia:** Sustituido el icono arcoíris anterior por un orbe minimalista sobrio en tonos índigo/violeta (`.olivia-orb-avatar`, versión `v5.2`) coherente con la esfera principal de la portada.
+- **Editor clínico mejorado (`v5.3`):** Añadido botón directo **Analizar original** en el modal de edición para no forzar el recorte cuando la imagen ya tiene un encuadre adecuado (evitando amputar bordes perilesionales), junto con un control deslizante suave de **Contraste** (`-30%` a `+30%`) unificado en `applyBrightnessAndContrast()`.
 - Actualizados `implementation_plan.md`, `task.md`, `CHANGELOG.md`, `README.md` y este `diario_codigo.md` (`v0.5.0`).
 - **Tests:** `PYTHONPATH=. ./venv/bin/pytest tests/unit/ tests/test_gradcam.py` → **27/27 tests pasando** sin regresiones.
 
